@@ -24,7 +24,7 @@ def parse_arguments(raw):
     return args, None
 
 
-def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP):
+def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_event=None):
     """Let the model use tools until it replies. A step is one call to the model."""
     client = client or llm.get_client()
     model = model or llm.MODEL
@@ -34,6 +34,12 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP):
         {"role": "user", "content": user_message},
     ]
     trace = []  # a record of everything that happens, see tracing.py
+
+    def record(event):
+        trace.append(event)
+        if on_event:  # lets a caller watch the run as it happens (the live demo does this)
+            on_event(event)
+
     result = {
         "reply": None,
         "steps": 0,
@@ -67,7 +73,7 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP):
         for call in message.tool_calls or []:
             args, problem = parse_arguments(call.function.arguments)
             requests.append((call, args, problem))
-        trace.append(tracing.model_event(
+        record(tracing.model_event(
             result["steps"], tokens_in, tokens_out, took, message.content,
             [(call.function.name, args if args is not None else {"_unparseable": call.function.arguments})
              for call, args, _ in requests],
@@ -75,7 +81,7 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP):
 
         if not requests:  # no tool wanted: this is the final reply
             result["reply"] = message.content
-            trace.append(tracing.end_event("reply", message.content))
+            record(tracing.end_event("reply", message.content))
             return result
 
         # Keep the model's request in the history, then answer each call.
@@ -98,14 +104,14 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP):
                 args = {"_unparseable": call.function.arguments}
             else:
                 output = run_tool(call.function.name, args)
-            trace.append(tracing.tool_event(
+            record(tracing.tool_event(
                 result["steps"], call.function.name, args, output, time.perf_counter() - started
             ))
             result["tool_calls"].append((call.function.name, args))
             messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
 
     result["hit_cap"] = True  # ran out of steps without a final reply
-    trace.append(tracing.end_event("hit_cap", None))
+    record(tracing.end_event("hit_cap", None))
     return result
 
 
