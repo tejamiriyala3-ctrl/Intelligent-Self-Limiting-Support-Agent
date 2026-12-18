@@ -168,6 +168,26 @@ class SearchModeTests(unittest.TestCase):
                 self.assertEqual(helpful[name], bare[name])
         self.assertEqual(helpful["search_orders"]["parameters"], bare["search_orders"]["parameters"])
 
+    def test_outage_makes_every_search_fail_with_a_retry_message(self):
+        with self.mode("outage"):
+            for name in ("smith", "Jon Smyth", "Emily Johnson"):
+                result = tools.search_orders(name)
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["error"], "service_unavailable")
+                self.assertIn("retry", result["message"].lower())
+
+    def test_outage_leaves_every_other_tool_working(self):
+        with self.mode("outage"):
+            self.assertTrue(tools.get_order(4521)["ok"])
+            self.assertTrue(tools.refund(4521, 10)["ok"])
+            self.assertTrue(tools.update_address(4511, "22 Summit Way, Denver, CO 80203")["ok"])
+            self.assertEqual(tools.search_orders("")["error"], "invalid_customer")  # bad input is still bad input
+
+    def test_outage_description_is_as_bare_as_unhelpful(self):
+        unhelpful = {s["name"]: s for s in get_tool_schemas("unhelpful")}
+        outage = {s["name"]: s for s in get_tool_schemas("outage")}
+        self.assertEqual(unhelpful, outage)
+
     def test_typo_in_the_setting_is_an_error(self):
         with self.mode("unhelpfull"):
             with self.assertRaises(ValueError):

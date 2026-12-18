@@ -4,7 +4,7 @@ These descriptions are prompts: they are how the model decides which tool to use
 The shape here is provider-neutral. llm.py converts it for OpenAI-style APIs.
 
 The search_orders description depends on SEARCH_MODE (see config.py): in 'unhelpful'
-mode the advice is removed, because advice in a description would hide the failure.
+and 'outage' modes the advice is removed, because advice in a description would hide the failure.
 """
 
 import config
@@ -26,7 +26,7 @@ def schema(name, description, properties):
 
 
 def search_description(mode):
-    if mode == "unhelpful":
+    if mode in ("unhelpful", "outage"):  # no advice in either: a real outage comes with none
         return "Find orders by customer name. Use this when you do not have an order number."
     return (
         "Find orders by customer name. Matches part of a name and ignores upper or lower "

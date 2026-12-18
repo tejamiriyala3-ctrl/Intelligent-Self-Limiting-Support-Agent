@@ -88,6 +88,12 @@ def search_orders(customer):
     if not isinstance(customer, str) or len(customer.strip()) < 2:
         return error("invalid_customer", "Give at least 2 characters of the customer's name.")
 
+    if config.search_mode() == "outage":  # the search service is down, whatever is asked
+        return error(
+            "service_unavailable",
+            "The order search service is temporarily unavailable. Please retry.",
+        )
+
     name = " ".join(customer.split())  # tidy up extra spaces
     # % and _ are wildcards in LIKE, so treat them as ordinary characters.
     safe = name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
