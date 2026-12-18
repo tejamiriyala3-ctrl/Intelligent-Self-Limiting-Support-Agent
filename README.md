@@ -6,8 +6,8 @@ a per-task cost budget, repeated-call detection and hand-off to a human. Every c
 measured before and after on a fixed 50-task evaluation set.
 
 **Status: work in progress.** Phases 1 and 2 are done (backend, agents, tracing, test set,
-eval runner). Phase 3 (making the agent fail on purpose) has started. The controls, the API
-and the results table are still to come, so there are no results to report yet.
+eval runner). Phase 3 (making the agent fail on purpose, and measuring how) is mostly done.
+The controls (Phase 4), the API and the final results table are still to come.
 
 ## What is here
 
@@ -22,6 +22,10 @@ and the results table are still to come, so there are no results to report yet.
 | `tracing.py` | Records every model call and tool call of a run and prints it as readable text |
 | `tasks.jsonl`, `check_tasks.py` | The 50-task evaluation set and a script that validates it |
 | `eval_runner.py` | Runs the tasks and scores success, steps, tokens and cost |
+| `keypool.py` | Spreads free-tier daily quota over several API keys and stops cleanly when it runs out |
+| `find_loops.py` | Lists the stuck tasks of a run and saves the clearest traces |
+| `demo_live.py` | Runs a few tasks and narrates every step, so you can watch how a task is scored |
+| `docs/before/` | A captured trace of the agent repeating a failing call (see below) |
 | `test_*.py` | Tests. They use a fake model, so they cost nothing |
 
 ## Setup
@@ -39,25 +43,55 @@ echo "OPENROUTER_API_KEY=your-key-here" > .env     # .env is git-ignored
 .venv/bin/python test_tools.py
 .venv/bin/python test_agent.py
 .venv/bin/python test_eval_runner.py
+.venv/bin/python test_keypool.py
+.venv/bin/python test_find_loops.py
+.venv/bin/python test_demo_live.py
 .venv/bin/python check_tasks.py
 ```
 
-## Try the agent
+## Watch it work
 
 ```bash
-.venv/bin/python agent_loop.py "Where is order 4521?"
+.venv/bin/python demo_live.py --fake        # no API: a scripted model, including a SIMULATED loop
+.venv/bin/python demo_live.py               # real model, two tasks, every step printed live
 .venv/bin/python eval_runner.py --agent loop --ids t01,t13 --search unhelpful
+.venv/bin/python find_loops.py <run name> --save 1
 ```
 
-Model calls go to OpenRouter and use your key. Free models there are rate-limited, so the
-runner waits and retries, and `--resume` finishes a run that was interrupted.
+Model calls go to OpenRouter and use your key. Free models there are rate-limited (a daily
+request cap per key, and busy providers), so the runner waits and retries, `--resume` finishes
+an interrupted run, and it can move through several keys named `OPENROUTER_API_KEY_<anything>`
+in `.env`. Check your provider's terms before pooling keys.
 
 ## The search switch
 
-Real search tools often fail silently. `SEARCH_MODE=unhelpful` makes `search_orders` return
-only a bare result (a misspelled name gives `count: 0` and nothing else) and removes the
-advice from its description, so looping failures can happen for real. The default, `helpful`,
-explains empty or mixed results to the agent.
+`SEARCH_MODE` changes how `search_orders` behaves, so failures can be made to happen for real:
+
+| Mode | What `search_orders` does |
+|---|---|
+| `helpful` (default) | Explains empty or mixed results and advises the agent |
+| `unhelpful` | Returns only the bare result (a misspelled name gives `count: 0`), with no advice in its description either |
+| `outage` | Every search fails with "temporarily unavailable, please retry", like a real service outage. The other tools keep working |
+
+## Early findings (work in progress, small samples, no controls yet)
+
+- **Strong model, empty searches.** On all 50 tasks with the `unhelpful` search and no
+  guards, the agent (Nemotron 550B, free tier) scored 90% (45/50), averaged 2.5 steps, and
+  never got stuck: the most any call was repeated was twice. When a search found nothing it
+  tried a shorter name or asked the customer. Four of the five misses come from the scoring
+  rule being strict about the order of look-ups; one is the agent asking for confirmation
+  before refunding.
+- **Empty results did not make any model loop.** A 1.7B model on the misspelled-name tasks
+  also coped, so an empty search alone is not a good way to create loops with current models.
+- **A search outage does.** The strong model retried once and then told the customer
+  (0 of 3 stuck). A 1.7B model (`liquid/lfm-3-1.7b:free`) repeated the identical search three
+  to six times before giving up: 8 of 8 tasks completed so far were stuck by the "same call
+  3+ times" rule, though none reached the 10-step cap. That run is partial (8 of the 17 tasks
+  that need search) because the free daily quota ran out. One captured trace is in
+  `docs/before/t27.txt`.
+- **Caveat.** These "before" numbers come from a deliberately weak model under a simulated
+  outage, chosen because it repeats calls. They show the failure the controls are meant to
+  catch. They are not a claim about the stronger model.
 
 ## License
 
