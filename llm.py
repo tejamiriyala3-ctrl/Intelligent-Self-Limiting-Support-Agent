@@ -14,7 +14,7 @@ BASE_URL = "https://openrouter.ai/api/v1"
 
 # One fixed model, so every run is comparable. Change it in .env (OPENROUTER_MODEL=...).
 # Don't use "openrouter/free" or "...-latest": they switch models behind your back.
-MODEL = os.getenv("OPENROUTER_MODEL", "z-ai/glm-5.3:free")
+MODEL = os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free")
 
 # Safety net so a runaway agent cannot run forever. This is NOT the Phase 4 step limit.
 HARD_CAP = 25
