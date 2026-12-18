@@ -1,0 +1,284 @@
+"""Runs the 50-task exam through an agent and scores it.
+
+Examples:
+    python eval_runner.py --agent loop --ids t01,t13,t17,t28,t42     (a few chosen tasks)
+    python eval_runner.py --agent loop --limit 5                     (the first five)
+    python eval_runner.py --agent loop                               (all 50)
+    python eval_runner.py --agent loop --run my_run --resume         (carry on after a stop)
+"""
+
+import argparse
+import json
+import os
+import time
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+import config
+import database
+import tracing
+
+ROOT = Path(__file__).parent
+TASKS_FILE = ROOT / "tasks.jsonl"
+RESULTS_DIR = ROOT / "results"
+
+# The model is free, so "cost" means: tokens x a fixed reference price (Haiku 5.5's list price).
+# The exact price matters little: what we compare is one run against another.
+PRICE_IN_PER_M = 0.10
+PRICE_OUT_PER_M = 0.50
+
+WRITE_TOOLS = {"refund", "update_address"}
+LOOP_AT = 3  # the same call this many times counts as looping
+RETRY_WAITS = (10, 30, 60)  # seconds to wait before each retry when the provider is busy
+
+
+# ---------- small helpers ----------
+
+def load_tasks(path=TASKS_FILE):
+    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+
+
+def cost_of(input_tokens, output_tokens):
+    return (input_tokens * PRICE_IN_PER_M + output_tokens * PRICE_OUT_PER_M) / 1_000_000
+
+
+def repeat_count(tool_calls):
+    """How many times the single most-repeated (tool, arguments) call was made."""
+    counts = Counter((name, json.dumps(args, sort_keys=True)) for name, args in tool_calls)
+    return max(counts.values(), default=0)
+
+
+def successful_writes(result):
+    """Names of refund / update_address calls that really went through, from the trace."""
+    done = []
+    for event in result["trace"]:
+        if event["type"] == "tool" and event["name"] in WRITE_TOOLS:
+            try:
+                if json.loads(event["output"]).get("ok"):
+                    done.append(event["name"])
+            except (TypeError, json.JSONDecodeError):
+                pass
+    return done
+
+
+def is_in_order(expected, actual):
+    """True if `expected` appears inside `actual` in order (other calls may be in between)."""
+    remaining = iter(actual)
+    return all(tool in remaining for tool in expected)
+
+
+def judge(task, result):
+    """Return (passed, reason). The rule is explained in the step 4 write-up."""
+    if result["hit_cap"]:
+        return False, "hit the step cap"
+    if not (result["reply"] or "").strip():
+        return False, "no reply to the customer"
+    actual = [name for name, _ in result["tool_calls"]]
+    if not is_in_order(task["expected_tools"], actual):
+        return False, f"expected {task['expected_tools']} in order, but called {actual}"
+    expected_changes = sorted(t for t in task["expected_tools"] if t in WRITE_TOOLS)
+    made_changes = sorted(successful_writes(result))
+    if made_changes != expected_changes:
+        return False, f"changes made {made_changes}, expected {expected_changes}"
+    return True, "ok"
+
+
+# ---------- running one task ----------
+
+def is_temporary(exc):
+    """Provider busy (429), provider broken (5xx) or a network hiccup: worth trying again."""
+    status = getattr(exc, "status_code", None)
+    return status == 429 or (isinstance(status, int) and status >= 500) or type(exc).__name__ in (
+        "APIConnectionError", "APITimeoutError", "ConnectError", "ReadTimeout",
+    )
+
+
+def run_task(task, run_agent, sleep=time.sleep):
+    """Reset the data, run the agent (retrying if the provider is busy), and score it."""
+    started = time.perf_counter()
+    result, error = None, None
+    for attempt in range(len(RETRY_WAITS) + 1):
+        database.init_db()  # every attempt starts from the same fresh data
+        try:
+            result = run_agent(task["input"])
+            break
+        except Exception as exc:  # one broken task must not stop the whole exam
+            error = f"{type(exc).__name__}: {exc}"
+            if is_temporary(exc) and attempt < len(RETRY_WAITS):
+                sleep(RETRY_WAITS[attempt])
+                continue
+            break
+
+    row = {"id": task["id"], "category": task["category"], "input": task["input"],
+           "expected_tools": task["expected_tools"]}
+    if result is None:
+        return row | {"success": False, "reason": "error", "error": error, "steps": None,
+                      "input_tokens": None, "output_tokens": None, "cost": None, "hit_cap": None,
+                      "looped": None, "max_repeat": None, "tools_called": None,
+                      "seconds": round(time.perf_counter() - started, 2)}, None
+
+    passed, reason = judge(task, result)
+    repeats = repeat_count(result["tool_calls"])
+    return row | {
+        "success": passed,
+        "reason": reason,
+        "error": None,
+        "steps": result["steps"],
+        "input_tokens": result["input_tokens"],
+        "output_tokens": result["output_tokens"],
+        "cost": cost_of(result["input_tokens"], result["output_tokens"]),
+        "hit_cap": result["hit_cap"],
+        "looped": result["hit_cap"] or repeats >= LOOP_AT,
+        "max_repeat": repeats,
+        "tools_called": [name for name, _ in result["tool_calls"]],
+        "seconds": round(time.perf_counter() - started, 2),
+    }, result
+
+
+# ---------- the whole exam ----------
+
+def mean(values):
+    return sum(values) / len(values) if values else 0.0
+
+
+def summarize(rows):
+    done = [r for r in rows if r["error"] is None]  # errors have no steps or tokens to average
+
+    def block(subset):
+        ok = [r for r in subset if r["error"] is None]
+        return {
+            "tasks": len(subset),
+            "success_rate": mean([r["success"] for r in ok]),  # errors are not the agent's fault
+            "errors": len(subset) - len(ok),
+            "stuck_rate": mean([r["looped"] for r in ok]),
+            "avg_steps": mean([r["steps"] for r in ok]),
+            "avg_tokens": mean([r["input_tokens"] + r["output_tokens"] for r in ok]),
+            "avg_cost": mean([r["cost"] for r in ok]),
+            "total_cost": sum(r["cost"] for r in ok),
+            "avg_seconds": mean([r["seconds"] for r in ok]),
+        }
+
+    summary = block(rows)
+    summary["by_category"] = {
+        category: block([r for r in rows if r["category"] == category])
+        for category in sorted({r["category"] for r in rows})
+    }
+    summary["completed_tasks"] = len(done)
+    return summary
+
+
+def format_summary(summary):
+    lines = [
+        f"Search tool:    {summary.get('search_mode', '?')}",
+        f"Tasks run:      {summary['tasks']}   (errors: {summary['errors']})",
+        *(["                !! Some tasks errored (provider trouble). Re-run with --resume before trusting these numbers."]
+          if summary["errors"] else []),
+        f"Success rate:   {summary['success_rate']:.0%}",
+        f"Stuck rate:     {summary['stuck_rate']:.0%}   (hit the cap, or the same call {LOOP_AT}+ times)",
+        f"Avg steps:      {summary['avg_steps']:.2f}",
+        f"Avg tokens:     {summary['avg_tokens']:,.0f}",
+        f"Avg cost:       ${summary['avg_cost']:.6f}   (total ${summary['total_cost']:.6f}, reference price)",
+        f"Avg time:       {summary['avg_seconds']:.1f}s",
+        "",
+        f"{'category':<12}{'tasks':>6}{'success':>9}{'stuck':>7}{'steps':>7}",
+    ]
+    for category, c in summary["by_category"].items():
+        lines.append(f"{category:<12}{c['tasks']:>6}{c['success_rate']:>9.0%}{c['stuck_rate']:>7.0%}{c['avg_steps']:>7.1f}")
+    return "\n".join(lines)
+
+
+def run_eval(tasks, run_agent, run_dir, agent_name="agent", model="?", pause=0.0,
+             resume=False, sleep=time.sleep, say=print):
+    """Run every task, saving each result and trace as it finishes. Returns the summary."""
+    run_dir = Path(run_dir)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    results_file = run_dir / "results.jsonl"
+    rows = []
+    if resume and results_file.exists():
+        saved = [json.loads(line) for line in results_file.read_text().splitlines() if line.strip()]
+        rows = [r for r in saved if r["error"] is None]  # tasks that errored are run again
+        results_file.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    elif results_file.exists():
+        results_file.unlink()
+    finished = {r["id"] for r in rows}
+
+    # Work on a private copy of the database, so support.db is never touched.
+    original_path = database.DB_PATH
+    database.DB_PATH = run_dir / "eval.db"
+    try:
+        for task in tasks:
+            if task["id"] in finished:
+                continue
+            row, result = run_task(task, run_agent, sleep)
+            if result is not None:
+                record = tracing.make_record(agent_name, model, task["input"], result, task_id=task["id"])
+                tracing.save(record, run_dir / "traces")
+            with results_file.open("a") as f:
+                f.write(json.dumps(row) + "\n")
+            rows.append(row)
+            if row["error"]:
+                say(f"{row['id']} {row['category']:<11} ERROR  {row['error'][:90]}")
+            else:
+                say(f"{row['id']} {row['category']:<11} {'PASS' if row['success'] else 'FAIL'}   "
+                    f"{row['steps']} steps  {row['input_tokens'] + row['output_tokens']:,} tokens"
+                    + ("" if row["success"] else f"   [{row['reason']}]"))
+            if pause:
+                sleep(pause)
+    finally:
+        database.DB_PATH = original_path
+
+    summary = summarize(rows)
+    summary["search_mode"] = config.search_mode()
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run the support-agent exam.")
+    parser.add_argument("--agent", choices=["loop", "graph"], default="loop")
+    parser.add_argument("--limit", type=int, help="only the first N tasks")
+    parser.add_argument("--ids", help="only these tasks, e.g. t01,t13,t42")
+    parser.add_argument("--run", help="name for this run (default: agent + time)")
+    parser.add_argument("--search", choices=config.SEARCH_MODES,
+                        help="how search_orders behaves (default: the SEARCH_MODE setting, else helpful)")
+    parser.add_argument("--resume", action="store_true", help="skip tasks already finished in --run")
+    parser.add_argument("--pause", type=float, default=1.0, help="seconds to wait between tasks")
+    args = parser.parse_args()
+
+    if args.search:
+        os.environ["SEARCH_MODE"] = args.search
+    config.search_mode()  # stop early if SEARCH_MODE has a typo
+
+    tasks = load_tasks()
+    if args.ids:
+        wanted = [i.strip() for i in args.ids.split(",")]
+        unknown = set(wanted) - {t["id"] for t in tasks}
+        if unknown:
+            parser.error(f"unknown task ids: {sorted(unknown)}")
+        tasks = [t for t in tasks if t["id"] in wanted]
+    if args.limit:
+        tasks = tasks[: args.limit]
+
+    import llm
+
+    if args.agent == "loop":
+        import agent_loop
+        client = llm.get_client()
+        run_agent = lambda text: agent_loop.run_agent(text, client=client)  # noqa: E731
+    else:
+        import agent_graph
+        model = agent_graph.make_model()
+        run_agent = lambda text: agent_graph.run_agent(text, model=model)  # noqa: E731
+
+    run_name = args.run or f"{args.agent}-{datetime.now():%Y%m%d-%H%M%S}"
+    run_dir = RESULTS_DIR / run_name
+    print(f"Running {len(tasks)} task(s) with the {args.agent} agent, model {llm.MODEL}, "
+          f"search tool: {config.search_mode()}")
+    print(f"Results go to results/{run_name}/\n")
+    summary = run_eval(tasks, run_agent, run_dir, args.agent, llm.MODEL, args.pause, args.resume)
+    print("\n" + format_summary(summary))
+
+
+if __name__ == "__main__":
+    main()
