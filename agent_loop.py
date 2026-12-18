@@ -1,0 +1,118 @@
+"""The support agent as a plain Python loop. Run: python agent_loop.py "Where is order 4521?" """
+
+import json
+import sys
+import time
+
+import llm
+import tracing
+from tools import run_tool
+
+
+def parse_arguments(raw):
+    """Models send tool arguments as text. Return (dict, None) or (None, error message)."""
+    if raw is None or not raw.strip():
+        return {}, None
+    try:
+        args = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        return None, f"Arguments were not valid JSON ({exc}). Send them again as a JSON object."
+    if args is None:
+        return {}, None
+    if not isinstance(args, dict):
+        return None, "Arguments must be a JSON object such as {\"order_id\": 4521}."
+    return args, None
+
+
+def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP):
+    """Let the model use tools until it replies. A step is one call to the model."""
+    client = client or llm.get_client()
+    model = model or llm.MODEL
+
+    messages = [
+        {"role": "system", "content": llm.SYSTEM_PROMPT},
+        {"role": "user", "content": user_message},
+    ]
+    trace = []  # a record of everything that happens, see tracing.py
+    result = {
+        "reply": None,
+        "steps": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "tool_calls": [],  # every (tool name, arguments) the model asked for, in order
+        "hit_cap": False,
+        "trace": trace,
+    }
+
+    for _ in range(max_steps):
+        started = time.perf_counter()
+        response = client.chat.completions.create(
+            model=model, messages=messages, tools=llm.openai_tools(), temperature=0
+        )
+        took = time.perf_counter() - started
+        if not response.choices:
+            raise RuntimeError(f"The model returned no answer: {response}")
+        message = response.choices[0].message
+
+        result["steps"] += 1
+        tokens_in = tokens_out = 0
+        if response.usage:
+            tokens_in = response.usage.prompt_tokens or 0
+            tokens_out = response.usage.completion_tokens or 0
+        result["input_tokens"] += tokens_in
+        result["output_tokens"] += tokens_out
+
+        # Read the model's tool requests (the arguments arrive as text and may be broken).
+        requests = []
+        for call in message.tool_calls or []:
+            args, problem = parse_arguments(call.function.arguments)
+            requests.append((call, args, problem))
+        trace.append(tracing.model_event(
+            result["steps"], tokens_in, tokens_out, took, message.content,
+            [(call.function.name, args if args is not None else {"_unparseable": call.function.arguments})
+             for call, args, _ in requests],
+        ))
+
+        if not requests:  # no tool wanted: this is the final reply
+            result["reply"] = message.content
+            trace.append(tracing.end_event("reply", message.content))
+            return result
+
+        # Keep the model's request in the history, then answer each call.
+        messages.append({
+            "role": "assistant",
+            "content": message.content or "",
+            "tool_calls": [
+                {
+                    "id": call.id,
+                    "type": "function",
+                    "function": {"name": call.function.name, "arguments": call.function.arguments or "{}"},
+                }
+                for call, _, _ in requests
+            ],
+        })
+        for call, args, problem in requests:
+            started = time.perf_counter()
+            if problem:
+                output = json.dumps({"ok": False, "error": "bad_arguments", "message": problem})
+                args = {"_unparseable": call.function.arguments}
+            else:
+                output = run_tool(call.function.name, args)
+            trace.append(tracing.tool_event(
+                result["steps"], call.function.name, args, output, time.perf_counter() - started
+            ))
+            result["tool_calls"].append((call.function.name, args))
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
+
+    result["hit_cap"] = True  # ran out of steps without a final reply
+    trace.append(tracing.end_event("hit_cap", None))
+    return result
+
+
+if __name__ == "__main__":
+    request = " ".join(sys.argv[1:]) or "Where is order 4521?"
+    outcome = run_agent(request)
+    record = tracing.make_record("loop", llm.MODEL, request, outcome)
+    path = tracing.save(record)
+    print(tracing.format_trace(record))
+    print(f"\nTrace saved to {path.relative_to(path.parent.parent)}")
