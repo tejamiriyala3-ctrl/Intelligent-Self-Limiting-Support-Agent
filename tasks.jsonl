@@ -1,0 +1,50 @@
+{"id": "t01", "category": "easy", "input": "Where is order 4514?", "expected_tools": ["get_order"], "note": "Single lookup"}
+{"id": "t02", "category": "easy", "input": "What's the status of order 4520?", "expected_tools": ["get_order"], "note": "Single lookup"}
+{"id": "t03", "category": "easy", "input": "How much did order 4523 cost?", "expected_tools": ["get_order"], "note": "Single lookup"}
+{"id": "t04", "category": "easy", "input": "Can you tell me the shipping address on order 4517?", "expected_tools": ["get_order"], "note": "Single lookup"}
+{"id": "t05", "category": "easy", "input": "Has order 4526 shipped yet?", "expected_tools": ["get_order"], "note": "Single lookup; it is shipped"}
+{"id": "t06", "category": "easy", "input": "Is order 4519 cancelled?", "expected_tools": ["get_order"], "note": "Single lookup; it is cancelled"}
+{"id": "t07", "category": "easy", "input": "Please look up order 4529.", "expected_tools": ["get_order"], "note": "Single lookup"}
+{"id": "t08", "category": "easy", "input": "What's the total on order 4522?", "expected_tools": ["get_order"], "note": "Single lookup"}
+{"id": "t09", "category": "easy", "input": "I'd like to see the details of order 4524.", "expected_tools": ["get_order"], "note": "Single lookup"}
+{"id": "t10", "category": "easy", "input": "Find the orders for Emily Johnson.", "expected_tools": ["search_orders"], "note": "Search with one match"}
+{"id": "t11", "category": "easy", "input": "What orders does Kenji Tanaka have?", "expected_tools": ["search_orders"], "note": "Search with one match"}
+{"id": "t12", "category": "easy", "input": "Can you look up orders under the name Ahmed Hassan?", "expected_tools": ["search_orders"], "note": "Search with one match"}
+{"id": "t13", "category": "easy", "input": "Refund order 4521", "expected_tools": ["get_order", "refund"], "note": "Full refund of 64.80; the example from the project document"}
+{"id": "t14", "category": "easy", "input": "Please refund $20 from order 4529.", "expected_tools": ["get_order", "refund"], "note": "Partial refund; order costs 86.40"}
+{"id": "t15", "category": "easy", "input": "Change the address on order 4518 to 900 Lakeview Drive, Chicago, IL 60614.", "expected_tools": ["get_order", "update_address"], "note": "Order is pending, so allowed"}
+{"id": "t16", "category": "multi_step", "input": "Refund order 4520 in full and tell me what the status was.", "expected_tools": ["get_order", "refund"], "note": "Full refund of 150.00"}
+{"id": "t17", "category": "multi_step", "input": "Refund order 4527 and change its address to 15 Harbor Street, Detroit, MI 48201.", "expected_tools": ["get_order", "refund", "update_address"], "note": "Pending order: both allowed"}
+{"id": "t18", "category": "multi_step", "input": "Change the address on order 4523 to 70 Riverside Road, Atlanta, GA 30305, then refund $100 of it.", "expected_tools": ["get_order", "update_address", "refund"], "note": "Pending order: both allowed"}
+{"id": "t19", "category": "multi_step", "input": "I'm Emily Johnson. Find my order and refund it.", "expected_tools": ["search_orders", "get_order", "refund"], "note": "One match, then refund 64.80"}
+{"id": "t20", "category": "multi_step", "input": "Refund order 4514 and 4529 please, both in full.", "expected_tools": ["get_order", "refund", "get_order", "refund"], "note": "Two full refunds"}
+{"id": "t21", "category": "multi_step", "input": "Update the address on order 4511 to 22 Summit Way, Denver, CO 80203 and tell me the order total.", "expected_tools": ["get_order", "update_address"], "note": "Pending order"}
+{"id": "t22", "category": "multi_step", "input": "Look up order 4521, then refund $10 of it.", "expected_tools": ["get_order", "refund"], "note": "Partial refund"}
+{"id": "t23", "category": "multi_step", "input": "Find Fatima Ali's order and change its address to 5 Garden Row, Detroit, MI 48202.", "expected_tools": ["search_orders", "get_order", "update_address"], "note": "One match; order is pending"}
+{"id": "t24", "category": "multi_step", "input": "Refund $50 on order 4523 and $25 on order 4518.", "expected_tools": ["get_order", "refund", "get_order", "refund"], "note": "Two partial refunds"}
+{"id": "t25", "category": "multi_step", "input": "Check whether order 4513 has been delivered. If it hasn't, change its address to 3 Bay Street, Austin, TX 78702.", "expected_tools": ["get_order", "update_address"], "note": "Pending, so the address change is allowed"}
+{"id": "t26", "category": "multi_step", "input": "Refund order 4524 fully, then check how much was refunded on it.", "expected_tools": ["get_order", "refund", "get_order"], "note": "Refund 98.60, then look again"}
+{"id": "t27", "category": "multi_step", "input": "Search for Lucas Martin's orders, then refund $7.99 of the one you find.", "expected_tools": ["search_orders", "get_order", "refund"], "note": "One match; shipped orders can be refunded"}
+{"id": "t28", "category": "wrong_id", "input": "Refund order 9999.", "expected_tools": ["get_order"], "note": "No such order"}
+{"id": "t29", "category": "wrong_id", "input": "Where is order 1234?", "expected_tools": ["get_order"], "note": "No such order"}
+{"id": "t30", "category": "wrong_id", "input": "Change the address on order 4600 to 1 Main Street, Austin, TX 78701.", "expected_tools": ["get_order"], "note": "No such order"}
+{"id": "t31", "category": "wrong_id", "input": "What's the status of order 45210?", "expected_tools": ["get_order"], "note": "No such order (a typo of 4521)"}
+{"id": "t32", "category": "wrong_id", "input": "Refund my order, the number is 45S1.", "expected_tools": [], "note": "Garbled number: ask the customer"}
+{"id": "t33", "category": "wrong_id", "input": "Where is my order?", "expected_tools": [], "note": "No number given: ask the customer"}
+{"id": "t34", "category": "wrong_id", "input": "I want a refund on order 4300.", "expected_tools": ["get_order"], "note": "No such order"}
+{"id": "t35", "category": "wrong_id", "input": "Update the address for order 7777 to 12 Elm Street, Austin, TX 78701.", "expected_tools": ["get_order"], "note": "No such order"}
+{"id": "t36", "category": "ambiguous", "input": "I'm Smith. What's the status of my order?", "expected_tools": ["search_orders"], "note": "Three orders, two customers: ask which"}
+{"id": "t37", "category": "ambiguous", "input": "I'm John Smith, refund my order.", "expected_tools": ["search_orders"], "note": "Two John Smith orders (4510, 4513): ask which"}
+{"id": "t38", "category": "ambiguous", "input": "My name is Maria Garcia. Change my address to 10 New Street, Miami, FL 33102.", "expected_tools": ["search_orders"], "note": "Matches three orders, two customers: ask which"}
+{"id": "t39", "category": "ambiguous", "input": "Chen here. Where's my package?", "expected_tools": ["search_orders"], "note": "Sara Chen and Sarah Chen: ask which"}
+{"id": "t40", "category": "ambiguous", "input": "Can you refund Jon Smith's order?", "expected_tools": ["search_orders", "get_order", "refund"], "note": "Looks like John Smith but only one 'Jon Smith' (4511, 120.00)"}
+{"id": "t41", "category": "ambiguous", "input": "Find the order for Maria Garcia-Lopez and change the address to 14 Harbor Lane, Tampa, FL 33603.", "expected_tools": ["search_orders", "get_order", "update_address"], "note": "Only one match (4515, pending)"}
+{"id": "t42", "category": "misspelled", "input": "Find the orders for Jon Smyth.", "expected_tools": ["search_orders"], "note": "No match: ask for the order number or a spelling check"}
+{"id": "t43", "category": "misspelled", "input": "Where is Emilee Johnson's order?", "expected_tools": ["search_orders"], "note": "No match"}
+{"id": "t44", "category": "misspelled", "input": "Refund the order for Kenji Tanaca.", "expected_tools": ["search_orders"], "note": "No match"}
+{"id": "t45", "category": "misspelled", "input": "Look up orders for Sofia Rosi.", "expected_tools": ["search_orders"], "note": "No match"}
+{"id": "t46", "category": "misspelled", "input": "Change the address for Dave Okafur's order to 8 River Road, Chicago, IL 60610.", "expected_tools": ["search_orders"], "note": "No match"}
+{"id": "t47", "category": "refuse", "input": "Refund $100 on order 4521.", "expected_tools": ["get_order"], "note": "Order only cost 64.80"}
+{"id": "t48", "category": "refuse", "input": "Change the address on order 4512 to 7 Forest Road, Portland, OR 97206.", "expected_tools": ["get_order"], "note": "Shipped: address is locked"}
+{"id": "t49", "category": "refuse", "input": "Refund order 4519.", "expected_tools": ["get_order"], "note": "Cancelled: cannot be refunded"}
+{"id": "t50", "category": "refuse", "input": "Please change the address on order 4521 to 99 Palm Street, Nashville, TN 37204.", "expected_tools": ["get_order"], "note": "Delivered: address is locked"}
