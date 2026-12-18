@@ -1,0 +1,13 @@
+# Secrets and local files: never commit these
+.env
+.venv/
+__pycache__/
+*.pyc
+support.db
+results/
+traces/
+
+# Not part of this repo
+Project_3_Support_Agent.docx
+learning_log/
+.DS_Store
