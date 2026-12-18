@@ -13,11 +13,11 @@ import tracing
 from tools import run_tool
 
 
-def make_model():
+def make_model(key=None):
     """The real model, told about our tools."""
     from langchain_openai import ChatOpenAI
 
-    chat = ChatOpenAI(model=llm.MODEL, base_url=llm.BASE_URL, api_key=llm.api_key(), temperature=0)
+    chat = ChatOpenAI(model=llm.MODEL, base_url=llm.BASE_URL, api_key=key or llm.api_key(), temperature=0)
     return chat.bind_tools(llm.openai_tools())
 
 

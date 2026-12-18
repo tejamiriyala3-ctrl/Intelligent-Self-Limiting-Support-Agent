@@ -37,8 +37,8 @@ def api_key():
     raise RuntimeError("No OpenRouter key found. Put it in .env as OPENROUTER_API_KEY=... and save the file.")
 
 
-def get_client():
-    return OpenAI(base_url=BASE_URL, api_key=api_key())
+def get_client(key=None):
+    return OpenAI(base_url=BASE_URL, api_key=key or api_key())
 
 
 def _to_openai_format(schema):

@@ -138,6 +138,13 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(summary["search_mode"], "unhelpful")
         self.assertIn("Search tool:    unhelpful", eval_runner.format_summary(summary))
 
+    def test_summary_records_the_model_and_step_cap(self):
+        summary = self.run_all([task([])], lambda text: make_result(), model="some-model", max_steps=10)
+        self.assertEqual((summary["model"], summary["max_steps"]), ("some-model", 10))
+        text = eval_runner.format_summary(summary)
+        self.assertIn("Model:          some-model", text)
+        self.assertIn("step cap: 10", text)
+
     def test_every_task_starts_from_fresh_data(self):
         seen = []
 
@@ -220,6 +227,72 @@ class RunnerTests(unittest.TestCase):
         rows = self.rows()
         self.assertEqual(len(rows), 1)  # replaced, not duplicated
         self.assertTrue(rows[0]["success"])
+
+    # ----- several keys -----
+
+    class FakePool:
+        """Stands in for keypool.KeyPool: the names it will report, then what happens after a 429."""
+
+        def __init__(self, picks, verdicts=()):
+            self.picks, self.verdicts = list(picks), list(verdicts)
+            self.current_name = "KEY_A"
+
+        def pick(self):
+            return self.picks.pop(0) if self.picks else True
+
+        def after_rate_limit(self):
+            return self.verdicts.pop(0)
+
+        def status(self):
+            return "KEY_A: 3 left"
+
+    def test_run_stops_cleanly_when_every_key_is_below_its_reserve(self):
+        calls, said = [], []
+        pool = self.FakePool(picks=[True, False])  # the second task finds no usable key
+        tasks = [task([], task_id="t01"), task([], task_id="t02"), task([], task_id="t03")]
+        eval_runner.run_eval(tasks, lambda text: calls.append(text) or make_result(), self.dir / "run",
+                             sleep=lambda s: None, say=said.append, pool=pool)
+        self.assertEqual(len(calls), 1)  # only the first task ran
+        self.assertEqual([r["id"] for r in self.rows()], ["t01"])
+        self.assertTrue(any("Stopping" in line for line in said))
+        self.assertTrue((self.dir / "run" / "summary.json").exists())
+
+    def test_a_429_with_a_fresh_key_retries_immediately(self):
+        attempts = []
+
+        def agent(text):
+            attempts.append(1)
+            if len(attempts) == 1:
+                raise BusyError("daily limit")
+            return make_result()
+
+        self.run_all([task([])], agent, pool=self.FakePool(picks=[], verdicts=["switched"]))
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual(self.log, [])  # no waiting: a new key was ready
+        self.assertTrue(self.rows()[0]["success"])
+
+    def test_a_429_on_a_busy_provider_still_waits(self):
+        attempts = []
+
+        def agent(text):
+            attempts.append(1)
+            if len(attempts) == 1:
+                raise BusyError("busy")
+            return make_result()
+
+        self.run_all([task([])], agent, pool=self.FakePool(picks=[], verdicts=["same"]))
+        self.assertEqual(self.log, [("sleep", 10)])
+
+    def test_quota_running_out_mid_task_stops_the_run_and_leaves_that_task_unsaved(self):
+        def agent(text):
+            if text == "second":
+                raise BusyError("daily limit")
+            return make_result()
+
+        tasks = [{**task([], task_id="t01"), "input": "first"}, {**task([], task_id="t02"), "input": "second"},
+                 {**task([], task_id="t03"), "input": "third"}]
+        self.run_all(tasks, agent, pool=self.FakePool(picks=[], verdicts=["none_left"]))
+        self.assertEqual([r["id"] for r in self.rows()], ["t01"])  # t02 is not recorded as an error
 
     def test_without_resume_a_new_run_starts_clean(self):
         self.run_all([task([], task_id="t01")], lambda text: make_result())

@@ -17,6 +17,8 @@ from pathlib import Path
 
 import config
 import database
+import keypool
+import llm
 import tracing
 
 ROOT = Path(__file__).parent
@@ -84,6 +86,10 @@ def judge(task, result):
     return True, "ok"
 
 
+class QuotaExhausted(Exception):
+    """Every key has used up its daily free-model requests. Stop and carry on tomorrow."""
+
+
 # ---------- running one task ----------
 
 def is_temporary(exc):
@@ -94,7 +100,7 @@ def is_temporary(exc):
     )
 
 
-def run_task(task, run_agent, sleep=time.sleep):
+def run_task(task, run_agent, sleep=time.sleep, pool=None):
     """Reset the data, run the agent (retrying if the provider is busy), and score it."""
     started = time.perf_counter()
     result, error = None, None
@@ -106,8 +112,12 @@ def run_task(task, run_agent, sleep=time.sleep):
         except Exception as exc:  # one broken task must not stop the whole exam
             error = f"{type(exc).__name__}: {exc}"
             if is_temporary(exc) and attempt < len(RETRY_WAITS):
-                sleep(RETRY_WAITS[attempt])
-                continue
+                verdict = pool.after_rate_limit() if pool else "same"
+                if verdict == "none_left":
+                    raise QuotaExhausted from exc
+                if verdict == "same":  # the provider is just busy: wait, then try again
+                    sleep(RETRY_WAITS[attempt])
+                continue  # 'switched': a fresh key, so try again straight away
             break
 
     row = {"id": task["id"], "category": task["category"], "input": task["input"],
@@ -170,7 +180,8 @@ def summarize(rows):
 
 def format_summary(summary):
     lines = [
-        f"Search tool:    {summary.get('search_mode', '?')}",
+        f"Model:          {summary.get('model', '?')}",
+        f"Search tool:    {summary.get('search_mode', '?')}      step cap: {summary.get('max_steps') or 'default'}",
         f"Tasks run:      {summary['tasks']}   (errors: {summary['errors']})",
         *(["                !! Some tasks errored (provider trouble). Re-run with --resume before trusting these numbers."]
           if summary["errors"] else []),
@@ -189,7 +200,7 @@ def format_summary(summary):
 
 
 def run_eval(tasks, run_agent, run_dir, agent_name="agent", model="?", pause=0.0,
-             resume=False, sleep=time.sleep, say=print):
+             resume=False, sleep=time.sleep, say=print, pool=None, max_steps=None):
     """Run every task, saving each result and trace as it finishes. Returns the summary."""
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -207,10 +218,24 @@ def run_eval(tasks, run_agent, run_dir, agent_name="agent", model="?", pause=0.0
     original_path = database.DB_PATH
     database.DB_PATH = run_dir / "eval.db"
     try:
+        last_key = None
         for task in tasks:
             if task["id"] in finished:
                 continue
-            row, result = run_task(task, run_agent, sleep)
+            if pool:
+                if not pool.pick():
+                    say(f"\nStopping: every key is below its reserve ({pool.status()}). "
+                        "Carry on later with --resume.")
+                    break
+                if pool.current_name != last_key:
+                    say(f"[using {pool.current_name}   {pool.status()}]")
+                    last_key = pool.current_name
+            try:
+                row, result = run_task(task, run_agent, sleep, pool)
+            except QuotaExhausted:
+                say(f"\nStopping: the daily free quota ran out during {task['id']} ({pool.status()}). "
+                    "That task was not saved. Carry on later with --resume.")
+                break
             if result is not None:
                 record = tracing.make_record(agent_name, model, task["input"], result, task_id=task["id"])
                 tracing.save(record, run_dir / "traces")
@@ -230,6 +255,8 @@ def run_eval(tasks, run_agent, run_dir, agent_name="agent", model="?", pause=0.0
 
     summary = summarize(rows)
     summary["search_mode"] = config.search_mode()
+    summary["model"] = model
+    summary["max_steps"] = max_steps
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     return summary
 
@@ -242,6 +269,9 @@ def main():
     parser.add_argument("--run", help="name for this run (default: agent + time)")
     parser.add_argument("--search", choices=config.SEARCH_MODES,
                         help="how search_orders behaves (default: the SEARCH_MODE setting, else helpful)")
+    parser.add_argument("--max-steps", type=int, help=f"safety cap on steps per task (default {llm.HARD_CAP})")
+    parser.add_argument("--reserve", type=int, default=5,
+                        help="a key is skipped once fewer than this many daily requests are left")
     parser.add_argument("--resume", action="store_true", help="skip tasks already finished in --run")
     parser.add_argument("--pause", type=float, default=1.0, help="seconds to wait between tasks")
     args = parser.parse_args()
@@ -260,23 +290,29 @@ def main():
     if args.limit:
         tasks = tasks[: args.limit]
 
-    import llm
+    pool = keypool.KeyPool(keypool.keys_from_env(), reserve=args.reserve)
+    if not pool.keys:
+        parser.error("no OpenRouter key found: put OPENROUTER_API_KEY=... in .env")
 
+    cap = args.max_steps or llm.HARD_CAP
+
+    # The key is looked up for every task, so a switch of key takes effect straight away.
     if args.agent == "loop":
         import agent_loop
-        client = llm.get_client()
-        run_agent = lambda text: agent_loop.run_agent(text, client=client)  # noqa: E731
+        run_agent = lambda text: agent_loop.run_agent(  # noqa: E731
+            text, client=llm.get_client(pool.current_key()), max_steps=cap)
     else:
         import agent_graph
-        model = agent_graph.make_model()
-        run_agent = lambda text: agent_graph.run_agent(text, model=model)  # noqa: E731
+        run_agent = lambda text: agent_graph.run_agent(  # noqa: E731
+            text, model=agent_graph.make_model(pool.current_key()), max_steps=cap)
 
     run_name = args.run or f"{args.agent}-{datetime.now():%Y%m%d-%H%M%S}"
     run_dir = RESULTS_DIR / run_name
     print(f"Running {len(tasks)} task(s) with the {args.agent} agent, model {llm.MODEL}, "
           f"search tool: {config.search_mode()}")
     print(f"Results go to results/{run_name}/\n")
-    summary = run_eval(tasks, run_agent, run_dir, args.agent, llm.MODEL, args.pause, args.resume)
+    summary = run_eval(tasks, run_agent, run_dir, args.agent, llm.MODEL, args.pause, args.resume, pool=pool,
+                       max_steps=args.max_steps)
     print("\n" + format_summary(summary))
 
 
