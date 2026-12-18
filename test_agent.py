@@ -1,0 +1,256 @@
+"""Tests both agents with a FAKE model, so nothing is billed. Run: python test_agent.py"""
+
+import copy
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+from langchain_core.messages import AIMessage
+
+import agent_graph
+import agent_loop
+import database
+import tools
+import tracing
+
+
+def without_times(result):
+    """A copy of a result with the stopwatch readings removed, so two runs can be compared."""
+    events = [{k: v for k, v in event.items() if k != "seconds"} for event in result["trace"]]
+    return {**result, "trace": events}
+
+
+# ---------- a fake model for the plain loop ----------
+
+def fake_reply(text=None, calls=(), usage=(10, 5)):
+    """Build what the API returns. calls = [(call id, tool name, raw argument text)]."""
+    tool_calls = [
+        SimpleNamespace(id=i, type="function", function=SimpleNamespace(name=n, arguments=a))
+        for i, n, a in calls
+    ] or None
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=text, tool_calls=tool_calls))],
+        usage=SimpleNamespace(prompt_tokens=usage[0], completion_tokens=usage[1]) if usage else None,
+    )
+
+
+class FakeClient:
+    """Hands out scripted replies (or calls a function to make them) and remembers what it was sent."""
+
+    def __init__(self, script):
+        self.script = script
+        self.sent = []
+        self.tools_sent = []
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+
+    def _create(self, **kwargs):
+        self.sent.append(copy.deepcopy(kwargs["messages"]))
+        self.tools_sent.append(kwargs["tools"])
+        n = len(self.sent) - 1
+        return self.script(n) if callable(self.script) else self.script[n]
+
+
+# ---------- a fake model for the graph ----------
+
+def ai(text="", calls=(), usage=(10, 5)):
+    return AIMessage(
+        content=text,
+        tool_calls=[{"name": n, "args": a, "id": i, "type": "tool_call"} for i, n, a in calls],
+        usage_metadata={"input_tokens": usage[0], "output_tokens": usage[1], "total_tokens": sum(usage)},
+    )
+
+
+class FakeModel:
+    def __init__(self, script):
+        self.script = script
+        self.sent = []
+
+    def invoke(self, messages):
+        self.sent.append(list(messages))
+        n = len(self.sent) - 1
+        return self.script(n) if callable(self.script) else self.script[n]
+
+
+class AgentTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(setattr, database, "DB_PATH", database.DB_PATH)
+        database.DB_PATH = Path(folder.name) / "test.db"
+        database.init_db()
+
+    # ----- plain loop -----
+
+    def test_loop_looks_up_then_answers(self):
+        client = FakeClient([
+            fake_reply(calls=[("c1", "get_order", '{"order_id": 4521}')], usage=(100, 20)),
+            fake_reply("Your order is delivered.", usage=(150, 10)),
+        ])
+        result = agent_loop.run_agent("Where is order 4521?", client=client, model="fake")
+        self.assertEqual(result["reply"], "Your order is delivered.")
+        self.assertEqual(result["steps"], 2)
+        self.assertEqual((result["input_tokens"], result["output_tokens"]), (250, 30))
+        self.assertEqual(result["tool_calls"], [("get_order", {"order_id": 4521})])
+        self.assertFalse(result["hit_cap"])
+        # The tool's answer must go back to the model, tied to the request that caused it.
+        tool_message = client.sent[1][-1]
+        self.assertEqual((tool_message["role"], tool_message["tool_call_id"]), ("tool", "c1"))
+        self.assertIn("Emily Johnson", tool_message["content"])
+        self.assertEqual(client.sent[1][-2]["tool_calls"][0]["id"], "c1")
+
+    def test_loop_survives_broken_arguments(self):
+        client = FakeClient([
+            fake_reply(calls=[("c1", "get_order", '{"order_id": 45')]),  # cut off mid-way
+            fake_reply(calls=[("c2", "get_order", None)]),               # no arguments at all
+            fake_reply("Sorry, I could not look that up."),
+        ])
+        result = agent_loop.run_agent("Hi", client=client, model="fake")
+        self.assertEqual(result["steps"], 3)
+        self.assertIn("bad_arguments", client.sent[1][-1]["content"])
+        self.assertIn("bad_arguments", client.sent[2][-1]["content"])  # get_order() needs order_id
+
+    def test_loop_handles_missing_usage(self):
+        client = FakeClient([fake_reply("Hello!", usage=None)])
+        result = agent_loop.run_agent("Hi", client=client, model="fake")
+        self.assertEqual((result["input_tokens"], result["output_tokens"]), (0, 0))
+
+    def test_loop_stops_at_the_cap(self):
+        client = FakeClient(lambda n: fake_reply(calls=[(f"c{n}", "get_order", '{"order_id": 9999}')]))
+        result = agent_loop.run_agent("Hi", client=client, model="fake", max_steps=6)
+        self.assertTrue(result["hit_cap"])
+        self.assertEqual(result["steps"], 6)
+        self.assertIsNone(result["reply"])
+        self.assertEqual(len(result["tool_calls"]), 6)
+
+    # ----- graph -----
+
+    def test_graph_looks_up_then_answers(self):
+        model = FakeModel([
+            ai(calls=[("c1", "get_order", {"order_id": 4521})], usage=(100, 20)),
+            ai("Your order is delivered.", usage=(150, 10)),
+        ])
+        result = agent_graph.run_agent("Where is order 4521?", model=model)
+        self.assertEqual(result["reply"], "Your order is delivered.")
+        self.assertEqual(result["steps"], 2)
+        self.assertEqual((result["input_tokens"], result["output_tokens"]), (250, 30))
+        self.assertEqual(result["tool_calls"], [("get_order", {"order_id": 4521})])
+        self.assertFalse(result["hit_cap"])
+        self.assertIn("Emily Johnson", model.sent[1][-1].content)  # tool result reached the model
+
+    def test_graph_survives_broken_arguments(self):
+        broken = AIMessage(
+            content="",
+            invalid_tool_calls=[{"name": "get_order", "args": '{"order_id": 45', "id": "c1",
+                                 "error": "bad json", "type": "invalid_tool_call"}],
+        )
+        model = FakeModel([broken, ai("Sorry, I could not look that up.")])
+        result = agent_graph.run_agent("Hi", model=model)
+        self.assertEqual(result["steps"], 2)
+        self.assertEqual(result["tool_calls"][0][0], "get_order")
+        self.assertIn("bad_arguments", model.sent[1][-1].content)
+
+    def test_graph_stops_at_the_cap(self):
+        model = FakeModel(lambda n: ai(calls=[(f"c{n}", "get_order", {"order_id": 9999})]))
+        result = agent_graph.run_agent("Hi", model=model, max_steps=6)
+        self.assertTrue(result["hit_cap"])
+        self.assertEqual(result["steps"], 6)  # same count as the plain loop
+        self.assertIsNone(result["reply"])
+
+    # ----- both versions should agree -----
+
+    def test_both_versions_agree(self):
+        loop = agent_loop.run_agent(
+            "Refund 4521",
+            client=FakeClient([
+                fake_reply(calls=[("a", "get_order", '{"order_id": 4521}')]),
+                fake_reply(calls=[("b", "refund", '{"order_id": 4521, "amount": 64.8}')]),
+                fake_reply("Done."),
+            ]),
+            model="fake",
+        )
+        database.init_db()  # start the second run from fresh data, as the eval runner will
+        graph = agent_graph.run_agent(
+            "Refund 4521",
+            model=FakeModel([
+                ai(calls=[("a", "get_order", {"order_id": 4521})]),
+                ai(calls=[("b", "refund", {"order_id": 4521, "amount": 64.8})]),
+                ai("Done."),
+            ]),
+        )
+        self.assertEqual(without_times(loop), without_times(graph))  # same story, bar the stopwatch
+        self.assertEqual(tools.get_order(4521)["order"]["refunded"], 64.8)
+
+    # ----- search mode -----
+
+    def test_agent_sends_the_description_for_the_current_search_mode(self):
+        def search_description(mode):
+            with mock.patch.dict(os.environ, {"SEARCH_MODE": mode}):
+                client = FakeClient([fake_reply("Hi")])
+                agent_loop.run_agent("Hi", client=client, model="fake")
+            tool = next(t for t in client.tools_sent[0] if t["function"]["name"] == "search_orders")
+            return tool["function"]["description"]
+
+        self.assertIn("do not repeat", search_description("helpful"))
+        self.assertNotIn("repeat", search_description("unhelpful"))
+
+    def test_trace_says_which_search_mode_it_was_recorded_under(self):
+        with mock.patch.dict(os.environ, {"SEARCH_MODE": "unhelpful"}):
+            outcome = agent_loop.run_agent("Hi", client=FakeClient([fake_reply("Hi")]), model="fake")
+            record = tracing.make_record("loop", "fake", "Hi", outcome)
+        self.assertEqual(record["meta"]["search_mode"], "unhelpful")
+
+    # ----- tracing -----
+
+    def test_loop_trace_records_every_step(self):
+        client = FakeClient([
+            fake_reply(calls=[("c1", "get_order", '{"order_id": 4521}')], usage=(100, 20)),
+            fake_reply("Your order is delivered.", usage=(150, 10)),
+        ])
+        events = agent_loop.run_agent("Where is order 4521?", client=client, model="fake")["trace"]
+        self.assertEqual([e["type"] for e in events], ["model", "tool", "model", "end"])
+        self.assertEqual((events[0]["input_tokens"], events[0]["output_tokens"]), (100, 20))
+        self.assertEqual(events[0]["tool_requests"], [{"name": "get_order", "arguments": {"order_id": 4521}}])
+        self.assertEqual((events[1]["name"], events[1]["arguments"]), ("get_order", {"order_id": 4521}))
+        self.assertIn("Emily Johnson", events[1]["output"])
+        self.assertEqual((events[3]["reason"], events[3]["reply"]), ("reply", "Your order is delivered."))
+
+    def test_graph_trace_records_every_step(self):
+        model = FakeModel([
+            ai(calls=[("c1", "get_order", {"order_id": 4521})], usage=(100, 20)),
+            ai("Your order is delivered.", usage=(150, 10)),
+        ])
+        events = agent_graph.run_agent("Where is order 4521?", model=model)["trace"]
+        self.assertEqual([e["type"] for e in events], ["model", "tool", "model", "end"])
+        self.assertEqual([e["step"] for e in events[:3]], [1, 1, 2])
+        self.assertIn("Emily Johnson", events[1]["output"])
+
+    def test_trace_shows_a_cut_off_run(self):
+        client = FakeClient(lambda n: fake_reply(calls=[(f"c{n}", "get_order", '{"order_id": 9999}')]))
+        events = agent_loop.run_agent("Hi", client=client, model="fake", max_steps=3)["trace"]
+        self.assertEqual(events[-1], {"type": "end", "reason": "hit_cap", "reply": None})
+        self.assertEqual(sum(e["type"] == "tool" for e in events), 3)
+
+    def test_save_and_print_a_trace(self):
+        client = FakeClient([
+            fake_reply(calls=[("c1", "get_order", '{"order_id": 9999}')]),
+            fake_reply("I could not find that order."),
+        ])
+        outcome = agent_loop.run_agent("Where is order 9999?", client=client, model="fake")
+        record = tracing.make_record("loop", "fake", "Where is order 9999?", outcome, task_id="t99")
+        with tempfile.TemporaryDirectory() as folder:
+            path = tracing.save(record, folder)
+            self.assertTrue(path.name.endswith("_t99.json"))
+            saved = json.loads(path.read_text())
+        self.assertEqual(saved["meta"]["task_id"], "t99")
+        self.assertNotIn("trace", saved["result"])  # events are stored once, under "events"
+        story = tracing.format_trace(saved)
+        for expected in ("Where is order 9999?", "asked for: get_order", "order_not_found", "finished normally"):
+            self.assertIn(expected, story)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
