@@ -1,0 +1,102 @@
+{
+  "run": "baseline_weak_outage",
+  "date": "2026-12-20",
+  "code_version": "4185eea",
+  "setup": {
+    "model": "liquid/lfm-3-1.7b:free",
+    "search_mode": "outage",
+    "step_cap": 25,
+    "controls": "none (no repeat detection, budget or escalation; only the step cap above)",
+    "tasks": "tasks.jsonl, 50 tasks",
+    "stuck_means": "hit the step cap, or made the same call (same tool and arguments) 3+ times",
+    "reference_price_per_million_tokens": {
+      "input": 0.1,
+      "output": 0.5
+    }
+  },
+  "results": {
+    "tasks": 50,
+    "stuck_tasks": 13,
+    "stuck_rate": 0.26,
+    "hit_cap_tasks": 0,
+    "avg_steps": 3.18,
+    "avg_tokens": 2567.46,
+    "avg_cost": 0.000451186,
+    "total_cost": 0.0225593,
+    "avg_seconds": 9.0584,
+    "success_rate": 0.8,
+    "most_repeats_of_one_call": 7,
+    "search_dependent": {
+      "tasks": 17,
+      "stuck_tasks": 13
+    },
+    "by_category": {
+      "ambiguous": {
+        "tasks": 6,
+        "success_rate": 0.6666666666666666,
+        "errors": 0,
+        "stuck_rate": 0.6666666666666666,
+        "avg_steps": 4.0,
+        "avg_tokens": 3224.0,
+        "avg_cost": 0.0005638666666666666,
+        "total_cost": 0.0033832,
+        "avg_seconds": 15.550000000000002
+      },
+      "easy": {
+        "tasks": 15,
+        "success_rate": 1.0,
+        "errors": 0,
+        "stuck_rate": 0.13333333333333333,
+        "avg_steps": 2.533333333333333,
+        "avg_tokens": 1818.4666666666667,
+        "avg_cost": 0.00028846,
+        "total_cost": 0.0043269,
+        "avg_seconds": 6.274
+      },
+      "misspelled": {
+        "tasks": 5,
+        "success_rate": 1.0,
+        "errors": 0,
+        "stuck_rate": 0.8,
+        "avg_steps": 5.2,
+        "avg_tokens": 4466.8,
+        "avg_cost": 0.0007645200000000001,
+        "total_cost": 0.0038226,
+        "avg_seconds": 17.078
+      },
+      "multi_step": {
+        "tasks": 12,
+        "success_rate": 0.4166666666666667,
+        "errors": 0,
+        "stuck_rate": 0.25,
+        "avg_steps": 4.0,
+        "avg_tokens": 3412.25,
+        "avg_cost": 0.0005991916666666666,
+        "total_cost": 0.0071903,
+        "avg_seconds": 12.265833333333333
+      },
+      "refuse": {
+        "tasks": 4,
+        "success_rate": 1.0,
+        "errors": 0,
+        "stuck_rate": 0.0,
+        "avg_steps": 2.0,
+        "avg_tokens": 1743.5,
+        "avg_cost": 0.00039444999999999997,
+        "total_cost": 0.0015777999999999999,
+        "avg_seconds": 3.8475
+      },
+      "wrong_id": {
+        "tasks": 8,
+        "success_rate": 0.875,
+        "errors": 0,
+        "stuck_rate": 0.0,
+        "avg_steps": 1.875,
+        "avg_tokens": 1437.125,
+        "avg_cost": 0.0002823125,
+        "total_cost": 0.0022585,
+        "avg_seconds": 2.1925
+      }
+    }
+  }
+}
