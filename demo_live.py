@@ -92,7 +92,8 @@ def describe(event):
         return [f"    our code ran the tool; it returned  {short(event['output'])}"]
     if event["reason"] == "reply":
         return [f"    the model answers the customer:  {short(event['reply'], 160)}"]
-    return ["    !! the safety cap stopped the run: the model never gave a final answer"]
+    return ["    !! the STEP LIMIT stopped the run: the model never gave a final answer",
+            f"    the customer is sent this polite message instead:  {short(event['reply'], 160)}"]
 
 
 def run_one(task, client, say, slow, max_steps):

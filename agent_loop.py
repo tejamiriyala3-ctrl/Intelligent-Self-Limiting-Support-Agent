@@ -46,7 +46,8 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
         "input_tokens": 0,
         "output_tokens": 0,
         "tool_calls": [],  # every (tool name, arguments) the model asked for, in order
-        "hit_cap": False,
+        "hit_cap": False,  # True when the step limit stopped the run
+        "stop_reason": "reply",  # "reply" (the model answered) or "step_limit"
         "trace": trace,
     }
 
@@ -110,8 +111,11 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
             result["tool_calls"].append((call.function.name, args))
             messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
 
-    result["hit_cap"] = True  # ran out of steps without a final reply
-    record(tracing.end_event("hit_cap", None))
+    # The step limit was reached without a final reply: stop politely instead of crashing.
+    result["hit_cap"] = True
+    result["stop_reason"] = "step_limit"
+    result["reply"] = llm.FALLBACK_MESSAGE
+    record(tracing.end_event("step_limit", llm.FALLBACK_MESSAGE))
     return result
 
 

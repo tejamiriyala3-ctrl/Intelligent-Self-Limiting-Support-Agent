@@ -97,6 +97,7 @@ def run_agent(user_message, model=None, max_steps=llm.HARD_CAP):
         "output_tokens": 0,
         "tool_calls": [],
         "hit_cap": hit_cap,
+        "stop_reason": "step_limit" if hit_cap else "reply",
         "trace": trace,
     }
     for message in state["messages"]:
@@ -111,9 +112,11 @@ def run_agent(user_message, model=None, max_steps=llm.HARD_CAP):
             (bad["name"], {"_unparseable": bad["args"]}) for bad in message.invalid_tool_calls
         ]
     last = state["messages"][-1]
-    if not hit_cap and isinstance(last, AIMessage):
+    if hit_cap:  # the step limit stopped the run: reply politely instead of crashing
+        result["reply"] = llm.FALLBACK_MESSAGE
+    elif isinstance(last, AIMessage):
         result["reply"] = last.content
-    trace.append(tracing.end_event("hit_cap" if hit_cap else "reply", result["reply"]))
+    trace.append(tracing.end_event(result["stop_reason"], result["reply"]))
     return result
 
 

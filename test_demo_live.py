@@ -26,7 +26,7 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(database.DB_PATH, before)  # support.db was never pointed at
         for expected in ("FAKE MODE", "SIMULATED", "it asks to use the tool  get_order",
                          "VERDICT: PASS", "VERDICT: FAIL", "hit the step cap", "stuck/looping: YES",
-                         "safety cap stopped the run"):
+                         "STEP LIMIT stopped the run", "polite message"):
             self.assertIn(expected, text)
         self.assertEqual(rows[1]["steps"], 8)  # the fake loop is cut off at the demo's cap of 8
 

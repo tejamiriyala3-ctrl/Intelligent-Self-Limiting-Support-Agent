@@ -41,7 +41,7 @@ def tool_event(step, name, arguments, output, seconds):
 
 
 def end_event(reason, reply):
-    """How the run finished: 'reply' (the model answered) or 'hit_cap' (we stopped it)."""
+    """How the run finished: 'reply' (the model answered) or 'step_limit' (we stopped it)."""
     return {"type": "end", "reason": reason, "reply": reply}
 
 
@@ -103,7 +103,9 @@ def format_trace(record):
             if event["reason"] == "reply":
                 lines.append(f"    reply: {_short(event['reply'], 200)}")
             else:
-                lines.append("    STOPPED: hit the step cap without a reply")
+                lines.append("    STOPPED by the step limit before the model gave a final answer")
+                if event["reply"]:
+                    lines.append(f"    customer was told: {_short(event['reply'], 200)}")
     lines += [
         "",
         f"{result['steps']} steps, {result['input_tokens']:,} in / {result['output_tokens']:,} out tokens, "

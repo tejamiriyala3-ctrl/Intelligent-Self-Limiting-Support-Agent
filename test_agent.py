@@ -14,6 +14,7 @@ from langchain_core.messages import AIMessage
 import agent_graph
 import agent_loop
 import database
+import llm
 import tools
 import tracing
 
@@ -123,7 +124,8 @@ class AgentTests(unittest.TestCase):
         result = agent_loop.run_agent("Hi", client=client, model="fake", max_steps=6)
         self.assertTrue(result["hit_cap"])
         self.assertEqual(result["steps"], 6)
-        self.assertIsNone(result["reply"])
+        self.assertEqual(result["reply"], llm.FALLBACK_MESSAGE)  # polite, not silent
+        self.assertEqual(result["stop_reason"], "step_limit")
         self.assertEqual(len(result["tool_calls"]), 6)
 
     # ----- graph -----
@@ -158,7 +160,8 @@ class AgentTests(unittest.TestCase):
         result = agent_graph.run_agent("Hi", model=model, max_steps=6)
         self.assertTrue(result["hit_cap"])
         self.assertEqual(result["steps"], 6)  # same count as the plain loop
-        self.assertIsNone(result["reply"])
+        self.assertEqual(result["reply"], llm.FALLBACK_MESSAGE)
+        self.assertEqual(result["stop_reason"], "step_limit")
 
     # ----- both versions should agree -----
 
@@ -183,6 +186,35 @@ class AgentTests(unittest.TestCase):
         )
         self.assertEqual(without_times(loop), without_times(graph))  # same story, bar the stopwatch
         self.assertEqual(tools.get_order(4521)["order"]["refunded"], 64.8)
+
+    # ----- step limit -----
+
+    def test_both_versions_stop_the_same_way_at_the_step_limit(self):
+        for limit in (1, 3, 6):
+            loop = agent_loop.run_agent(
+                "Hi", model="fake", max_steps=limit,
+                client=FakeClient(lambda n: fake_reply(calls=[(f"c{n}", "get_order", '{"order_id": 9999}')])))
+            graph = agent_graph.run_agent(
+                "Hi", max_steps=limit,
+                model=FakeModel(lambda n: ai(calls=[(f"c{n}", "get_order", {"order_id": 9999})])))
+            self.assertEqual(loop["steps"], limit, limit)
+            self.assertEqual(without_times(loop), without_times(graph), limit)
+            self.assertEqual(loop["trace"][-1]["reason"], "step_limit")
+
+    def test_a_task_that_finishes_exactly_at_the_limit_is_not_cut_off(self):
+        client = FakeClient([fake_reply(calls=[("a", "get_order", '{"order_id": 4521}')]), fake_reply("Done.")])
+        result = agent_loop.run_agent("Hi", client=client, model="fake", max_steps=2)
+        self.assertEqual((result["reply"], result["hit_cap"], result["stop_reason"]), ("Done.", False, "reply"))
+
+    def test_a_normal_run_says_it_ended_with_a_reply(self):
+        result = agent_graph.run_agent("Hi", model=FakeModel([ai("Hello!")]))
+        self.assertEqual(result["stop_reason"], "reply")
+
+    def test_the_fallback_message_is_polite_and_makes_no_false_promise(self):
+        text = llm.FALLBACK_MESSAGE.lower()
+        self.assertIn("sorry", text)
+        self.assertNotIn("someone will", text)  # no human hand-off exists yet, so none is promised
+        self.assertNotIn("nothing was changed", text)  # earlier actions stay taken
 
     # ----- search mode -----
 
@@ -231,7 +263,7 @@ class AgentTests(unittest.TestCase):
     def test_trace_shows_a_cut_off_run(self):
         client = FakeClient(lambda n: fake_reply(calls=[(f"c{n}", "get_order", '{"order_id": 9999}')]))
         events = agent_loop.run_agent("Hi", client=client, model="fake", max_steps=3)["trace"]
-        self.assertEqual(events[-1], {"type": "end", "reason": "hit_cap", "reply": None})
+        self.assertEqual(events[-1], {"type": "end", "reason": "step_limit", "reply": llm.FALLBACK_MESSAGE})
         self.assertEqual(sum(e["type"] == "tool" for e in events), 3)
 
     def test_save_and_print_a_trace(self):

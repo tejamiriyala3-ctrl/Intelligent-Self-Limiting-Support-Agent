@@ -19,6 +19,13 @@ MODEL = os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free")
 # Safety net so a runaway agent cannot run forever. This is NOT the Phase 4 step limit.
 HARD_CAP = 25
 
+# What the customer is told when the step limit stops a task. Polite, and it does not claim
+# that nothing happened: actions taken before the stop (a refund, say) stay taken.
+FALLBACK_MESSAGE = (
+    "I'm sorry, I wasn't able to finish this request. I've stopped here so you are not kept "
+    "waiting. Please try again, or contact our support team and mention what you asked for."
+)
+
 # Plain on purpose. Anti-looping rules are Phase 4's job, and we need an honest baseline.
 SYSTEM_PROMPT = (
     "You are a customer support agent for an online shop. You can look up orders, "
