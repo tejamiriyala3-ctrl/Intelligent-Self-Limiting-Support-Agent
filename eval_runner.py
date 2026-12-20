@@ -236,6 +236,9 @@ def run_eval(tasks, run_agent, run_dir, agent_name="agent", model="?", pause=0.0
                 say(f"\nStopping: the daily free quota ran out during {task['id']} ({pool.status()}). "
                     "That task was not saved. Carry on later with --resume.")
                 break
+            # Stamp the row with the setup that produced it, so a mixed-up run can be spotted later.
+            row = row | {"model": model, "search_mode": config.search_mode(),
+                         "max_steps": max_steps or llm.HARD_CAP}
             if result is not None:
                 record = tracing.make_record(agent_name, model, task["input"], result, task_id=task["id"])
                 tracing.save(record, run_dir / "traces")

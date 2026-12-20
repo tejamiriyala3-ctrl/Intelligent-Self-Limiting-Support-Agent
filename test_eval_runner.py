@@ -145,6 +145,12 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("Model:          some-model", text)
         self.assertIn("step cap: 10", text)
 
+    def test_each_row_records_the_setup_that_produced_it(self):
+        with mock.patch.dict(os.environ, {"SEARCH_MODE": "outage"}):
+            self.run_all([task([])], lambda text: make_result(), model="some-model", max_steps=10)
+        row = self.rows()[0]
+        self.assertEqual((row["model"], row["search_mode"], row["max_steps"]), ("some-model", "outage", 10))
+
     def test_every_task_starts_from_fresh_data(self):
         seen = []
 
