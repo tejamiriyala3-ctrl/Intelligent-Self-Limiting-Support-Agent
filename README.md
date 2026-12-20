@@ -5,9 +5,10 @@ being built together with the runtime controls production agents need: a step li
 a per-task cost budget, repeated-call detection and hand-off to a human. Every control is
 measured before and after on a fixed 50-task evaluation set.
 
-**Status: work in progress.** Phases 1 and 2 are done (backend, agents, tracing, test set,
-eval runner). Phase 3 (making the agent fail on purpose, and measuring how) is mostly done.
-The controls (Phase 4), the API and the final results table are still to come.
+**Status: work in progress.** Phases 1 to 3 are done: backend, agents, tracing, test set, eval
+runner, a way to make the agent fail on purpose, and a recorded baseline (see
+[`docs/baseline.md`](docs/baseline.md)). The controls (Phase 4), the API and the final
+before/after results table are still to come.
 
 ## What is here
 
@@ -24,8 +25,10 @@ The controls (Phase 4), the API and the final results table are still to come.
 | `eval_runner.py` | Runs the tasks and scores success, steps, tokens and cost |
 | `keypool.py` | Spreads free-tier daily quota over several API keys and stops cleanly when it runs out |
 | `find_loops.py` | Lists the stuck tasks of a run and saves the clearest traces |
+| `make_baseline.py` | Records the "before" numbers from a finished run, and refuses incomplete or mixed-setup runs |
 | `demo_live.py` | Runs a few tasks and narrates every step, so you can watch how a task is scored |
 | `docs/before/` | A captured trace of the agent repeating a failing call (see below) |
+| `docs/baseline.md`, `docs/baseline.json` | The recorded baseline: the agent before any controls |
 | `test_*.py` | Tests. They use a fake model, so they cost nothing |
 
 ## Setup
@@ -46,6 +49,7 @@ echo "OPENROUTER_API_KEY=your-key-here" > .env     # .env is git-ignored
 .venv/bin/python test_keypool.py
 .venv/bin/python test_find_loops.py
 .venv/bin/python test_demo_live.py
+.venv/bin/python test_make_baseline.py
 .venv/bin/python check_tasks.py
 ```
 
@@ -85,10 +89,13 @@ in `.env`. Check your provider's terms before pooling keys.
   also coped, so an empty search alone is not a good way to create loops with current models.
 - **A search outage does.** The strong model retried once and then told the customer
   (0 of 3 stuck). A 1.7B model (`liquid/lfm-3-1.7b:free`) repeated the identical search three
-  to six times before giving up: 8 of 8 tasks completed so far were stuck by the "same call
-  3+ times" rule, though none reached the 10-step cap. That run is partial (8 of the 17 tasks
-  that need search) because the free daily quota ran out. One captured trace is in
-  `docs/before/t27.txt`.
+  to seven times before giving up. One captured trace is in `docs/before/t27.txt`.
+- **The baseline.** On all 50 tasks with that 1.7B model, the `outage` search and no controls,
+  **13 of 50 tasks (26%) got stuck**, averaging **3.18 steps** and **$0.000451 per task**
+  (tokens at a fixed reference price, since the model is free). All 13 stuck tasks are among
+  the 17 that need a name search. None reached the 25-step safety cap, and no task used more
+  than 8 steps, so a step limit of 10 or 15 would not have changed anything here. Details,
+  by-category numbers and how to reproduce it are in [`docs/baseline.md`](docs/baseline.md).
 - **Caveat.** These "before" numbers come from a deliberately weak model under a simulated
   outage, chosen because it repeats calls. They show the failure the controls are meant to
   catch. They are not a claim about the stronger model.
