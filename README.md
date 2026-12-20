@@ -7,7 +7,9 @@ measured before and after on a fixed 50-task evaluation set.
 
 **Status: work in progress.** Phases 1 to 3 are done: backend, agents, tracing, test set, eval
 runner, a way to make the agent fail on purpose, and a recorded baseline (see
-[`docs/baseline.md`](docs/baseline.md)). The controls (Phase 4), the API and the final
+[`docs/baseline.md`](docs/baseline.md)). Phase 4 (the runtime controls) has started: the step
+limit, which stops a task at a fixed number of steps and sends the customer a polite fallback
+message, is in. Repeat detection, the cost budget, human escalation, the API and the final
 before/after results table are still to come.
 
 ## What is here
