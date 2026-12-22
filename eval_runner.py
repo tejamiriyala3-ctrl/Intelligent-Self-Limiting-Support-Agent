@@ -68,6 +68,8 @@ def judge(task, result):
         return False, "hit the step cap"
     if result.get("stop_reason") == "budget":
         return False, "stopped by the cost budget"
+    if result.get("stop_reason") == "repeat":
+        return False, "stopped by repeat detection"
     if not (result["reply"] or "").strip():
         return False, "no reply to the customer"
     actual = [name for name, _ in result["tool_calls"]]
@@ -124,6 +126,9 @@ def run_task(task, run_agent, sleep=time.sleep, pool=None):
 
     passed, reason = judge(task, result)
     repeats = repeat_count(result["tool_calls"])
+    caught = result.get("stop_reason") == "repeat"
+    if caught:  # the call that tripped the detector was asked for but never run, so count it too
+        repeats = max(repeats, result.get("repeat_limit") or 0)
     return row | {
         "success": passed,
         "reason": reason,
@@ -134,7 +139,7 @@ def run_task(task, run_agent, sleep=time.sleep, pool=None):
         "cost": cost_of(result["input_tokens"], result["output_tokens"]),
         "hit_cap": result["hit_cap"],
         "stop_reason": result.get("stop_reason"),
-        "looped": result["hit_cap"] or repeats >= LOOP_AT,
+        "looped": result["hit_cap"] or caught or repeats >= LOOP_AT,
         "max_repeat": repeats,
         "tools_called": [name for name, _ in result["tool_calls"]],
         "seconds": round(time.perf_counter() - started, 2),
@@ -163,6 +168,7 @@ def summarize(rows):
             "total_cost": sum(r["cost"] for r in ok),
             "avg_seconds": mean([r["seconds"] for r in ok]),
             "budget_stops": sum(r.get("stop_reason") == "budget" for r in ok),
+            "repeat_stops": sum(r.get("stop_reason") == "repeat" for r in ok),
         }
 
     summary = block(rows)
@@ -183,6 +189,8 @@ def format_summary(summary):
           if summary["errors"] else []),
         f"Success rate:   {summary['success_rate']:.0%}",
         f"Stuck rate:     {summary['stuck_rate']:.0%}   (hit the cap, or the same call {LOOP_AT}+ times)",
+        *([f"Repeat limit:   stops when one call is asked for {summary['repeat_limit']} times   (tasks it stopped: {summary['repeat_stops']})"]
+          if summary.get("repeat_limit") else []),
         *([f"Cost budget:    ${summary['budget']:.6f} per task   (tasks it stopped: {summary['budget_stops']})"]
           if summary.get("budget") else []),
         f"Avg steps:      {summary['avg_steps']:.2f}",
@@ -198,7 +206,8 @@ def format_summary(summary):
 
 
 def run_eval(tasks, run_agent, run_dir, agent_name="agent", model="?", pause=0.0,
-             resume=False, sleep=time.sleep, say=print, pool=None, max_steps=None, budget=None):
+             resume=False, sleep=time.sleep, say=print, pool=None, max_steps=None, budget=None,
+             repeat_limit=None):
     """Run every task, saving each result and trace as it finishes. Returns the summary."""
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -236,7 +245,8 @@ def run_eval(tasks, run_agent, run_dir, agent_name="agent", model="?", pause=0.0
                 break
             # Stamp the row with the setup that produced it, so a mixed-up run can be spotted later.
             row = row | {"model": model, "search_mode": config.search_mode(),
-                         "max_steps": max_steps or llm.HARD_CAP, "budget": budget}
+                         "max_steps": max_steps or llm.HARD_CAP, "budget": budget,
+                         "repeat_limit": repeat_limit}
             if result is not None:
                 record = tracing.make_record(agent_name, model, task["input"], result, task_id=task["id"])
                 tracing.save(record, run_dir / "traces")
@@ -259,6 +269,7 @@ def run_eval(tasks, run_agent, run_dir, agent_name="agent", model="?", pause=0.0
     summary["model"] = model
     summary["max_steps"] = max_steps
     summary["budget"] = budget
+    summary["repeat_limit"] = repeat_limit
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     return summary
 
@@ -274,6 +285,8 @@ def main():
     parser.add_argument("--max-steps", type=int, help=f"safety cap on steps per task (default {llm.HARD_CAP})")
     parser.add_argument("--budget", type=float,
                         help="the most one task may cost, in dollars at the reference price (default: no budget)")
+    parser.add_argument("--repeat-limit", type=int,
+                        help="stop a task when the same call is asked for this many times, e.g. 3 (default: off)")
     parser.add_argument("--reserve", type=int, default=5,
                         help="a key is skipped once fewer than this many daily requests are left")
     parser.add_argument("--resume", action="store_true", help="skip tasks already finished in --run")
@@ -304,11 +317,13 @@ def main():
     if args.agent == "loop":
         import agent_loop
         run_agent = lambda text: agent_loop.run_agent(  # noqa: E731
-            text, client=llm.get_client(pool.current_key()), max_steps=cap, budget=args.budget)
+            text, client=llm.get_client(pool.current_key()), max_steps=cap, budget=args.budget,
+            repeat_limit=args.repeat_limit)
     else:
         import agent_graph
         run_agent = lambda text: agent_graph.run_agent(  # noqa: E731
-            text, model=agent_graph.make_model(pool.current_key()), max_steps=cap, budget=args.budget)
+            text, model=agent_graph.make_model(pool.current_key()), max_steps=cap, budget=args.budget,
+            repeat_limit=args.repeat_limit)
 
     run_name = args.run or f"{args.agent}-{datetime.now():%Y%m%d-%H%M%S}"
     run_dir = RESULTS_DIR / run_name
@@ -316,7 +331,7 @@ def main():
           f"search tool: {config.search_mode()}")
     print(f"Results go to results/{run_name}/\n")
     summary = run_eval(tasks, run_agent, run_dir, args.agent, llm.MODEL, args.pause, args.resume, pool=pool,
-                       max_steps=args.max_steps, budget=args.budget)
+                       max_steps=args.max_steps, budget=args.budget, repeat_limit=args.repeat_limit)
     print("\n" + format_summary(summary))
 
 

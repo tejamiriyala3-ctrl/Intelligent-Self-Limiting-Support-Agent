@@ -45,7 +45,7 @@ def tool_event(step, name, arguments, output, seconds):
 
 
 def end_event(reason, reply):
-    """How the run finished: 'reply' (the model answered), or we stopped it: 'step_limit' or 'budget'."""
+    """How the run finished: 'reply' (the model answered), or we stopped it: 'step_limit', 'budget' or 'repeat'."""
     return {"type": "end", "reason": reason, "reply": reply}
 
 
@@ -108,7 +108,10 @@ def format_trace(record):
             if event["reason"] == "reply":
                 lines.append(f"    reply: {_short(event['reply'], 200)}")
             else:
-                what = "cost budget, before running the model's next tool calls" if event["reason"] == "budget" else "step limit"
+                what = {
+                    "budget": "cost budget, before running the model's next tool calls",
+                    "repeat": "repeat detector (the same call asked for again), before running that call",
+                }.get(event["reason"], "step limit")
                 lines.append(f"    STOPPED by the {what}, before the model gave a final answer")
                 if event["reply"]:
                     lines.append(f"    customer was told: {_short(event['reply'], 200)}")

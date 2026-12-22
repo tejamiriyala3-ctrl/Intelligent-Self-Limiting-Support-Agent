@@ -7,6 +7,7 @@ import time
 import llm
 import tracing
 from budget import CostTracker
+from repeats import RepeatTracker
 from tools import run_tool
 
 
@@ -25,10 +26,13 @@ def parse_arguments(raw):
     return args, None
 
 
-def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_event=None, budget=None):
+def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_event=None, budget=None,
+              repeat_limit=None):
     """Let the model use tools until it replies. A step is one call to the model.
 
     `budget` (dollars, reference price) is the most this task may cost. None means no budget.
+    `repeat_limit` stops the task when the same tool call (same arguments) is asked for this many
+    times, before that call runs. None means no repeat detection.
     """
     client = client or llm.get_client()
     model = model or llm.MODEL
@@ -39,6 +43,7 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
     ]
     trace = []  # a record of everything that happens, see tracing.py
     tracker = CostTracker(budget)
+    repeats = RepeatTracker(repeat_limit)
 
     def record(event):
         trace.append(event)
@@ -52,9 +57,10 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
         "output_tokens": 0,
         "tool_calls": [],  # every (tool name, arguments) the model asked for, in order
         "hit_cap": False,  # True when the step limit stopped the run
-        "stop_reason": "reply",  # "reply" (the model answered), "step_limit" or "budget"
+        "stop_reason": "reply",  # "reply" (the model answered), "step_limit", "budget" or "repeat"
         "cost": 0.0,  # what the task cost, at the reference price
         "budget": budget,
+        "repeat_limit": repeat_limit,
         "trace": trace,
     }
 
@@ -82,11 +88,10 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
         for call in message.tool_calls or []:
             args, problem = parse_arguments(call.function.arguments)
             requests.append((call, args, problem))
+        asked = [(call.function.name, args if args is not None else {"_unparseable": call.function.arguments})
+                 for call, args, _ in requests]
         record(tracing.model_event(
-            result["steps"], tokens_in, tokens_out, took, message.content,
-            [(call.function.name, args if args is not None else {"_unparseable": call.function.arguments})
-             for call, args, _ in requests],
-            cost=result["cost"],
+            result["steps"], tokens_in, tokens_out, took, message.content, asked, cost=result["cost"],
         ))
 
         if not requests:  # no tool wanted: this is the final reply
@@ -101,6 +106,14 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
             result["stop_reason"] = "budget"
             result["reply"] = llm.FALLBACK_MESSAGE
             record(tracing.end_event("budget", llm.FALLBACK_MESSAGE))
+            return result
+
+        if repeats.check(asked):
+            # The same call (same tool, same arguments) has now been asked for `repeat_limit` times:
+            # a loop. Stop BEFORE running it, so a repeated action (a refund, say) is not done again.
+            result["stop_reason"] = "repeat"
+            result["reply"] = llm.FALLBACK_MESSAGE
+            record(tracing.end_event("repeat", llm.FALLBACK_MESSAGE))
             return result
 
         # Keep the model's request in the history, then answer each call.

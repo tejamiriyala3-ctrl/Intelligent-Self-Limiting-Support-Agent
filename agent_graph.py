@@ -11,6 +11,7 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 import llm
 import tracing
 from budget import CostTracker
+from repeats import RepeatTracker
 from tools import run_tool
 
 
@@ -22,11 +23,12 @@ def make_model(key=None):
     return chat.bind_tools(llm.openai_tools())
 
 
-def build_graph(model, trace, tracker):
+def build_graph(model, trace, tracker, repeats=None, stop=None):
     """Two boxes, 'model' and 'tools', with arrows between them.
 
     `model` needs .invoke(messages). Both boxes add what they do to the `trace` list, and the
-    model box adds each call's cost to `tracker`.
+    model box adds each call's cost to `tracker`. `repeats` is a RepeatTracker. When a control
+    stops the run before the tools, its name ("budget" or "repeat") is written into `stop["reason"]`.
     """
 
     def call_model(state: MessagesState):
@@ -67,8 +69,19 @@ def build_graph(model, trace, tracker):
         last = state["messages"][-1]
         if not (last.tool_calls or last.invalid_tool_calls):
             return END  # a final reply: done, even if it crossed the budget
-        # Over budget and the model wants to do more: stop BEFORE running its tool calls.
-        return END if tracker.exceeded else "tools"
+        # Over budget, or the same call asked for again and again, and the model wants to do
+        # more: stop BEFORE running its tool calls.
+        if tracker.exceeded:
+            if stop is not None:
+                stop["reason"] = "budget"
+            return END
+        asked = [(call["name"], call["args"]) for call in last.tool_calls]
+        asked += [(bad["name"], {"_unparseable": bad["args"]}) for bad in last.invalid_tool_calls]
+        if repeats is not None and repeats.check(asked):
+            if stop is not None:
+                stop["reason"] = "repeat"
+            return END
+        return "tools"
 
     graph = StateGraph(MessagesState)
     graph.add_node("model", call_model)
@@ -79,11 +92,12 @@ def build_graph(model, trace, tracker):
     return graph.compile()
 
 
-def run_agent(user_message, model=None, max_steps=llm.HARD_CAP, budget=None):
+def run_agent(user_message, model=None, max_steps=llm.HARD_CAP, budget=None, repeat_limit=None):
     """Same inputs and the same result shape as agent_loop.run_agent."""
     trace = []
     tracker = CostTracker(budget)
-    graph = build_graph(model or make_model(), trace, tracker)
+    stop = {}  # filled in by the graph when the budget or repeat detection ends the run
+    graph = build_graph(model or make_model(), trace, tracker, RepeatTracker(repeat_limit), stop)
 
     # LangGraph counts every box that runs (model AND tools), so we double our step count.
     config = {"recursion_limit": 2 * max_steps}
@@ -96,9 +110,7 @@ def run_agent(user_message, model=None, max_steps=llm.HARD_CAP, budget=None):
         hit_cap = True
 
     last = state["messages"][-1]
-    # The run ended on a message that still wanted tools, and it was not the step limit: the budget.
-    budget_stop = (not hit_cap and isinstance(last, AIMessage)
-                   and bool(last.tool_calls or last.invalid_tool_calls))
+    stopped_by = stop.get("reason")  # "budget", "repeat" or None
     result = {
         "reply": None,
         "steps": 0,
@@ -106,9 +118,10 @@ def run_agent(user_message, model=None, max_steps=llm.HARD_CAP, budget=None):
         "output_tokens": 0,
         "tool_calls": [],
         "hit_cap": hit_cap,
-        "stop_reason": "step_limit" if hit_cap else "budget" if budget_stop else "reply",
+        "stop_reason": "step_limit" if hit_cap else stopped_by or "reply",
         "cost": tracker.total,
         "budget": budget,
+        "repeat_limit": repeat_limit,
         "trace": trace,
     }
     for message in state["messages"]:
@@ -118,13 +131,13 @@ def run_agent(user_message, model=None, max_steps=llm.HARD_CAP, budget=None):
         usage = message.usage_metadata or {}
         result["input_tokens"] += usage.get("input_tokens") or 0
         result["output_tokens"] += usage.get("output_tokens") or 0
-        if budget_stop and message is last:
-            continue  # the budget stopped the run before these requests were carried out
+        if stopped_by and message is last:
+            continue  # a control stopped the run before these requests were carried out
         result["tool_calls"] += [(call["name"], call["args"]) for call in message.tool_calls]
         result["tool_calls"] += [
             (bad["name"], {"_unparseable": bad["args"]}) for bad in message.invalid_tool_calls
         ]
-    if hit_cap or budget_stop:  # we stopped the run: reply politely instead of crashing
+    if hit_cap or stopped_by:  # we stopped the run: reply politely instead of crashing
         result["reply"] = llm.FALLBACK_MESSAGE
     elif isinstance(last, AIMessage):
         result["reply"] = last.content

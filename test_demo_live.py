@@ -39,6 +39,14 @@ class DemoTests(unittest.TestCase):
             self.assertIn(expected, text)
         self.assertNotIn("STEP LIMIT stopped", text)
 
+    def test_repeat_detection_stops_the_fake_loop_before_the_step_limit(self):
+        rows, text = run_demo("--fake", "--ids", "t42", "--repeat-limit", "3")
+        self.assertEqual(rows[0]["steps"], 3)
+        for expected in ("repeat limit: 3", "REPEAT DETECTION stopped the run", "was NOT run",
+                         "stopped by repeat detection", "stuck/looping: YES"):
+            self.assertIn(expected, text)
+        self.assertNotIn("STEP LIMIT stopped", text)
+
     def test_fake_loop_is_marked_as_made_up_every_time(self):
         _, text = run_demo("--fake", "--ids", "t42")
         self.assertIn("a SIMULATED loop (made up)", text)

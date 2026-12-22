@@ -13,7 +13,7 @@ import tools
 import tracing
 
 
-def make_result(calls=(), reply="Done.", hit_cap=False, tokens=(100, 10), stop_reason=None):
+def make_result(calls=(), reply="Done.", hit_cap=False, tokens=(100, 10), stop_reason=None, repeat_limit=None):
     """A fake agent result. calls = [(tool name, arguments, did it succeed?)]."""
     trace = [
         tracing.tool_event(1, name, args, json.dumps({"ok": ok}), 0.0) for name, args, ok in calls
@@ -26,6 +26,7 @@ def make_result(calls=(), reply="Done.", hit_cap=False, tokens=(100, 10), stop_r
         "tool_calls": [(name, args) for name, args, _ in calls],
         "hit_cap": hit_cap,
         "stop_reason": stop_reason or ("step_limit" if hit_cap else "reply"),
+        "repeat_limit": repeat_limit,
         "trace": trace,
     }
 
@@ -55,6 +56,10 @@ class JudgeTests(unittest.TestCase):
     def test_hit_cap_and_silence_fail(self):
         self.assertEqual(eval_runner.judge(task([]), make_result(hit_cap=True)), (False, "hit the step cap"))
         self.assertFalse(eval_runner.judge(task([]), make_result(reply="  "))[0])
+
+    def test_a_repeat_stop_fails_with_its_own_reason(self):
+        result = make_result([("get_order", {}, True)], reply="I'm sorry...", stop_reason="repeat")
+        self.assertEqual(eval_runner.judge(task(["get_order"]), result), (False, "stopped by repeat detection"))
 
     def test_a_budget_stop_fails_with_its_own_reason(self):
         result = make_result([("get_order", {}, True)], reply="I'm sorry...", stop_reason="budget")
@@ -165,6 +170,23 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual({r["budget"] for r in self.rows()}, {0.0005})
         self.assertEqual([r["stop_reason"] for r in self.rows()], ["budget", "reply", "budget"])
         self.assertIn("Cost budget:    $0.000500 per task   (tasks it stopped: 2)", eval_runner.format_summary(summary))
+
+    def test_a_task_caught_by_repeat_detection_still_counts_as_stuck(self):
+        # stopped at the 3rd request: only 2 identical calls ran, but 3 were asked for
+        call = ("search_orders", {"customer_name": "Lucas Martin"}, False)
+        caught = make_result([call, call], reply="I'm sorry...", stop_reason="repeat", repeat_limit=3)
+        summary = self.run_all([task(["search_orders"])], lambda text: caught, repeat_limit=3)
+        row = self.rows()[0]
+        self.assertTrue(row["looped"])
+        self.assertEqual((row["max_repeat"], row["stop_reason"], row["repeat_limit"]), (3, "repeat", 3))
+        self.assertEqual((summary["repeat_stops"], summary["stuck_rate"], summary["repeat_limit"]), (1, 1.0, 3))
+        self.assertIn("Repeat limit:   stops when one call is asked for 3 times   (tasks it stopped: 1)",
+                      eval_runner.format_summary(summary))
+
+    def test_without_a_repeat_limit_the_summary_says_nothing_about_one(self):
+        summary = self.run_all([task([])], lambda text: make_result())
+        self.assertIsNone(summary["repeat_limit"])
+        self.assertNotIn("Repeat limit", eval_runner.format_summary(summary))
 
     def test_without_a_budget_the_summary_says_nothing_about_one(self):
         summary = self.run_all([task([])], lambda text: make_result())

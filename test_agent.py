@@ -308,6 +308,81 @@ class AgentTests(unittest.TestCase):
         self.assertIn("cost so far $0.000450", story)
         self.assertIn("STOPPED by the cost budget", story)
 
+    # ----- repeat detection -----
+
+    def repeat_run(self, limit, max_steps=10, call_for=None):
+        """A stuck agent in both versions. call_for(n) gives the (tool, args) asked for at step n."""
+        call_for = call_for or (lambda n: ("search_orders", {"customer_name": "Lucas Martin"}))
+        client = FakeClient(lambda n: fake_reply(
+            calls=[(f"c{n}", call_for(n)[0], json.dumps(call_for(n)[1]))], usage=(1000, 100)))
+        model = FakeModel(lambda n: ai(calls=[(f"c{n}", *call_for(n))], usage=(1000, 100)))
+        loop = agent_loop.run_agent("Hi", client=client, model="fake", max_steps=max_steps, repeat_limit=limit)
+        graph = agent_graph.run_agent("Hi", model=model, max_steps=max_steps, repeat_limit=limit)
+        return loop, graph
+
+    def test_the_third_identical_call_is_refused_and_not_run(self):
+        for result in self.repeat_run(3):
+            self.assertEqual(result["steps"], 3)
+            self.assertEqual(result["stop_reason"], "repeat")
+            self.assertFalse(result["hit_cap"])  # repeat detection stopped it, not the step limit
+            self.assertEqual(result["reply"], llm.FALLBACK_MESSAGE)
+            self.assertEqual(len(result["tool_calls"]), 2)  # the 3rd request was NOT carried out
+            kinds = [e["type"] for e in result["trace"]]
+            self.assertEqual(kinds, ["model", "tool", "model", "tool", "model", "end"])
+            self.assertEqual(result["trace"][-1]["reason"], "repeat")
+
+    def test_a_limit_of_two_stops_at_the_first_repeat(self):
+        for result in self.repeat_run(2):
+            self.assertEqual((result["steps"], len(result["tool_calls"])), (2, 1))
+            self.assertEqual(result["stop_reason"], "repeat")
+
+    def test_different_arguments_do_not_trip_it(self):
+        names = ["Lucas Martin", "Lucas", "Martin", "L Martin"]
+        for result in self.repeat_run(2, max_steps=4, call_for=lambda n: (
+                "search_orders", {"customer_name": names[n]})):
+            self.assertEqual(result["stop_reason"], "step_limit")  # only the step limit ended it
+            self.assertEqual(result["steps"], 4)
+
+    def test_both_versions_stop_the_same_way_at_every_limit(self):
+        for limit in (2, 3, 4, 10, None):
+            loop, graph = self.repeat_run(limit, max_steps=5)
+            self.assertEqual(without_times(loop), without_times(graph), limit)
+
+    def test_without_a_limit_a_loop_runs_until_the_step_limit(self):
+        for result in self.repeat_run(None, max_steps=5):
+            self.assertEqual((result["steps"], result["stop_reason"]), (5, "step_limit"))
+            self.assertIsNone(result["repeat_limit"])
+
+    def test_a_final_reply_is_never_cut_off_by_repeat_detection(self):
+        script = [("get_order", {"order_id": 4521})] * 2
+        client = FakeClient(lambda n: fake_reply(calls=[(f"c{n}", *[script[n][0], json.dumps(script[n][1])])])
+                            if n < 2 else fake_reply("Here is your order."))
+        loop = agent_loop.run_agent("Hi", client=client, model="fake", repeat_limit=3)
+        graph = agent_graph.run_agent("Hi", repeat_limit=3, model=FakeModel(lambda n: (
+            ai(calls=[(f"c{n}", "get_order", {"order_id": 4521})]) if n < 2 else ai("Here is your order."))))
+        for result in (loop, graph):
+            self.assertEqual((result["reply"], result["stop_reason"]), ("Here is your order.", "reply"))
+
+    def test_a_repeated_refund_is_not_made_a_second_time(self):
+        refund = ("refund", {"order_id": 4521, "amount": 64.8})
+        loop, graph = self.repeat_run(2, call_for=lambda n: refund)  # the model keeps asking for the refund
+        for result in (loop, graph):
+            self.assertEqual(result["stop_reason"], "repeat")
+            self.assertEqual([name for name, _ in result["tool_calls"]], ["refund"])  # asked for 2x, done once
+            ran = [e for e in result["trace"] if e["type"] == "tool"]
+            self.assertEqual(len(ran), 1)  # the second refund request never reached the tool
+
+    def test_the_budget_wins_when_both_would_stop_the_run(self):
+        loop = agent_loop.run_agent("Hi", model="fake", budget=0.0001, repeat_limit=2, client=FakeClient(
+            lambda n: fake_reply(calls=[(f"c{n}", "get_order", '{"order_id": 9999}')], usage=(1000, 100))))
+        self.assertEqual((loop["steps"], loop["stop_reason"]), (1, "budget"))
+
+    def test_the_trace_says_the_repeat_detector_stopped_it(self):
+        loop, _ = self.repeat_run(3)
+        story = tracing.format_trace(tracing.make_record("loop", "fake", "Hi", loop))
+        self.assertIn("STOPPED by the repeat detector", story)
+        self.assertNotIn("step limit", story)
+
     # ----- search mode -----
 
     def test_agent_sends_the_description_for_the_current_search_mode(self):

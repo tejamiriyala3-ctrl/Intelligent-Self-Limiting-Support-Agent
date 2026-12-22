@@ -96,11 +96,14 @@ def describe(event):
     if event["reason"] == "budget":
         return ["    !! the COST BUDGET stopped the run: the model's next tool calls were NOT carried out",
                 f"    the customer is sent this polite message instead:  {short(event['reply'], 160)}"]
+    if event["reason"] == "repeat":
+        return ["    !! REPEAT DETECTION stopped the run: the model asked for the same call again, and it was NOT run",
+                f"    the customer is sent this polite message instead:  {short(event['reply'], 160)}"]
     return ["    !! the STEP LIMIT stopped the run: the model never gave a final answer",
             f"    the customer is sent this polite message instead:  {short(event['reply'], 160)}"]
 
 
-def run_one(task, client, say, slow, max_steps, budget=None):
+def run_one(task, client, say, slow, max_steps, budget=None, repeat_limit=None):
     """Reset the data, run the agent while narrating it, then score it. Returns a summary row."""
     say("")
     say("=" * 78)
@@ -118,7 +121,7 @@ def run_one(task, client, say, slow, max_steps, budget=None):
 
     try:
         result = agent_loop.run_agent(task["input"], client=client, max_steps=max_steps, on_event=watch,
-                                      budget=budget)
+                                      budget=budget, repeat_limit=repeat_limit)
     except Exception as exc:
         busy = eval_runner.is_temporary(exc)
         say(f"  !! the model call failed: {type(exc).__name__}"
@@ -127,7 +130,10 @@ def run_one(task, client, say, slow, max_steps, budget=None):
 
     passed, why = eval_runner.judge(task, result)
     repeats = eval_runner.repeat_count(result["tool_calls"])
-    looped = result["hit_cap"] or repeats >= eval_runner.LOOP_AT
+    caught = result.get("stop_reason") == "repeat"
+    if caught:  # the call that tripped the detector was asked for but never run
+        repeats = max(repeats, result.get("repeat_limit") or 0)
+    looped = result["hit_cap"] or caught or repeats >= eval_runner.LOOP_AT
     tokens = result["input_tokens"] + result["output_tokens"]
     cost = eval_runner.cost_of(result["input_tokens"], result["output_tokens"])
     say("  --- scoring ---")
@@ -148,6 +154,7 @@ def main(argv=None):
                         help="pause this many seconds after each event (default 1.0 if given)")
     parser.add_argument("--max-steps", type=int, help="safety cap (default 25; the fake demo uses 8)")
     parser.add_argument("--budget", type=float, help="most one task may cost, in dollars (default: none)")
+    parser.add_argument("--repeat-limit", type=int, help="stop when the same call is asked for this many times, e.g. 3")
     parser.add_argument("--save", action="store_true", help="also write the output to demo_notes/")
     args = parser.parse_args(argv)
 
@@ -170,7 +177,8 @@ def main(argv=None):
             parser.error(f"--fake only has scripts for {sorted(FAKE_SCRIPTS)}")
 
     say(f"LIVE DEMO  {datetime.now():%Y-%m-%d %H:%M}   search tool: {config.search_mode()}"
-        + (f"   cost budget: ${args.budget:.6f}" if args.budget else ""))
+        + (f"   cost budget: ${args.budget:.6f}" if args.budget else "")
+        + (f"   repeat limit: {args.repeat_limit}" if args.repeat_limit else ""))
     pool = None
     if args.fake:
         say("FAKE MODE: a scripted model answers. No API calls. Anything marked SIMULATED is made up,")
@@ -194,7 +202,7 @@ def main(argv=None):
                     client, cap = ScriptedClient(script), args.max_steps or 8
                 else:
                     client, cap = llm.get_client(pool.current_key()), args.max_steps or llm.HARD_CAP
-                rows.append(run_one(task, client, say, args.slow, cap, args.budget))
+                rows.append(run_one(task, client, say, args.slow, cap, args.budget, args.repeat_limit))
         finally:
             database.DB_PATH = original
 
