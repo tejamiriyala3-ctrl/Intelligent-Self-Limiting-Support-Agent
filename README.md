@@ -8,9 +8,10 @@ measured before and after on a fixed 50-task evaluation set.
 **Status: work in progress.** Phases 1 to 3 are done: backend, agents, tracing, test set, eval
 runner, a way to make the agent fail on purpose, and a recorded baseline (see
 [`docs/baseline.md`](docs/baseline.md)). Phase 4 (the runtime controls) has started: the step
-limit, which stops a task at a fixed number of steps and sends the customer a polite fallback
-message, is in. Repeat detection, the cost budget, human escalation, the API and the final
-before/after results table are still to come.
+limit and the per-task cost budget are in. Each stops a task and sends the customer a polite
+fallback message; the budget stops before running the model's next tool calls, so no further
+action is taken. Repeat detection, human escalation, the API and the final before/after
+results table are still to come.
 
 ## What is here
 
@@ -24,7 +25,8 @@ before/after results table are still to come.
 | `agent_graph.py` | The same agent built with LangGraph |
 | `tracing.py` | Records every model call and tool call of a run and prints it as readable text |
 | `tasks.jsonl`, `check_tasks.py` | The 50-task evaluation set and a script that validates it |
-| `eval_runner.py` | Runs the tasks and scores success, steps, tokens and cost |
+| `budget.py` | The reference price, and a per-task cost tracker with a budget |
+| `eval_runner.py` | Runs the tasks and scores success, steps, tokens and cost (`--budget` sets a cost budget) |
 | `keypool.py` | Spreads free-tier daily quota over several API keys and stops cleanly when it runs out |
 | `find_loops.py` | Lists the stuck tasks of a run and saves the clearest traces |
 | `make_baseline.py` | Records the "before" numbers from a finished run, and refuses incomplete or mixed-setup runs |
@@ -52,6 +54,7 @@ echo "OPENROUTER_API_KEY=your-key-here" > .env     # .env is git-ignored
 .venv/bin/python test_find_loops.py
 .venv/bin/python test_demo_live.py
 .venv/bin/python test_make_baseline.py
+.venv/bin/python test_budget.py
 .venv/bin/python check_tasks.py
 ```
 
