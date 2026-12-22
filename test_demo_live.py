@@ -30,6 +30,15 @@ class DemoTests(unittest.TestCase):
             self.assertIn(expected, text)
         self.assertEqual(rows[1]["steps"], 8)  # the fake loop is cut off at the demo's cap of 8
 
+    def test_a_budget_stops_the_fake_loop_before_the_step_limit(self):
+        # each fake call costs $0.00007, so a $0.0002 budget is crossed on the third call
+        rows, text = run_demo("--fake", "--ids", "t42", "--budget", "0.0002")
+        self.assertEqual(rows[0]["steps"], 3)
+        for expected in ("cost budget: $0.000200", "COST BUDGET stopped the run", "NOT carried out",
+                         "cost so far $0.000210", "stopped by the cost budget"):
+            self.assertIn(expected, text)
+        self.assertNotIn("STEP LIMIT stopped", text)
+
     def test_fake_loop_is_marked_as_made_up_every_time(self):
         _, text = run_demo("--fake", "--ids", "t42")
         self.assertIn("a SIMULATED loop (made up)", text)

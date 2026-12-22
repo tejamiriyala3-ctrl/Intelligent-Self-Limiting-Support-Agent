@@ -15,8 +15,11 @@ TRACE_DIR = Path(__file__).parent / "traces"
 
 # ---------- the three kinds of thing an agent does ----------
 
-def model_event(step, input_tokens, output_tokens, seconds, text, requests):
-    """One call to the model. `requests` = the (tool name, arguments) pairs it asked for."""
+def model_event(step, input_tokens, output_tokens, seconds, text, requests, cost=None):
+    """One call to the model. `requests` = the (tool name, arguments) pairs it asked for.
+
+    `cost` is the running cost of the task so far, after this call (reference price).
+    """
     return {
         "type": "model",
         "step": step,
@@ -25,6 +28,7 @@ def model_event(step, input_tokens, output_tokens, seconds, text, requests):
         "output_tokens": output_tokens,
         "text": text or None,  # "no text" is always None, whichever agent recorded it
         "tool_requests": [{"name": name, "arguments": args} for name, args in requests],
+        "cost_so_far": cost,
     }
 
 
@@ -41,7 +45,7 @@ def tool_event(step, name, arguments, output, seconds):
 
 
 def end_event(reason, reply):
-    """How the run finished: 'reply' (the model answered) or 'step_limit' (we stopped it)."""
+    """How the run finished: 'reply' (the model answered), or we stopped it: 'step_limit' or 'budget'."""
     return {"type": "end", "reason": reason, "reply": reply}
 
 
@@ -94,6 +98,7 @@ def format_trace(record):
             lines.append(
                 f"Step {event['step']}  model  {event['input_tokens']:,} in / "
                 f"{event['output_tokens']:,} out tokens  ({event['seconds']}s)"
+                + (f"  cost so far ${event['cost_so_far']:.6f}" if event.get("cost_so_far") is not None else "")
             )
             for request in event["tool_requests"]:
                 lines.append(f"    asked for: {request['name']}({json.dumps(request['arguments'])})")
@@ -103,7 +108,8 @@ def format_trace(record):
             if event["reason"] == "reply":
                 lines.append(f"    reply: {_short(event['reply'], 200)}")
             else:
-                lines.append("    STOPPED by the step limit before the model gave a final answer")
+                what = "cost budget, before running the model's next tool calls" if event["reason"] == "budget" else "step limit"
+                lines.append(f"    STOPPED by the {what}, before the model gave a final answer")
                 if event["reply"]:
                     lines.append(f"    customer was told: {_short(event['reply'], 200)}")
     lines += [

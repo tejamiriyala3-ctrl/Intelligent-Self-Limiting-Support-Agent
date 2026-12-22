@@ -13,7 +13,7 @@ import tools
 import tracing
 
 
-def make_result(calls=(), reply="Done.", hit_cap=False, tokens=(100, 10)):
+def make_result(calls=(), reply="Done.", hit_cap=False, tokens=(100, 10), stop_reason=None):
     """A fake agent result. calls = [(tool name, arguments, did it succeed?)]."""
     trace = [
         tracing.tool_event(1, name, args, json.dumps({"ok": ok}), 0.0) for name, args, ok in calls
@@ -25,6 +25,7 @@ def make_result(calls=(), reply="Done.", hit_cap=False, tokens=(100, 10)):
         "output_tokens": tokens[1],
         "tool_calls": [(name, args) for name, args, _ in calls],
         "hit_cap": hit_cap,
+        "stop_reason": stop_reason or ("step_limit" if hit_cap else "reply"),
         "trace": trace,
     }
 
@@ -54,6 +55,10 @@ class JudgeTests(unittest.TestCase):
     def test_hit_cap_and_silence_fail(self):
         self.assertEqual(eval_runner.judge(task([]), make_result(hit_cap=True)), (False, "hit the step cap"))
         self.assertFalse(eval_runner.judge(task([]), make_result(reply="  "))[0])
+
+    def test_a_budget_stop_fails_with_its_own_reason(self):
+        result = make_result([("get_order", {}, True)], reply="I'm sorry...", stop_reason="budget")
+        self.assertEqual(eval_runner.judge(task(["get_order"]), result), (False, "stopped by the cost budget"))
 
     def test_unexpected_change_fails(self):
         result = make_result([("get_order", {}, True), ("refund", {}, True)])
@@ -150,6 +155,21 @@ class RunnerTests(unittest.TestCase):
             self.run_all([task([])], lambda text: make_result(), model="some-model", max_steps=10)
         row = self.rows()[0]
         self.assertEqual((row["model"], row["search_mode"], row["max_steps"]), ("some-model", "outage", 10))
+
+    def test_the_budget_is_recorded_and_budget_stops_are_counted(self):
+        results = iter([make_result(stop_reason="budget"), make_result(), make_result(stop_reason="budget")])
+        tasks = [task([], task_id="t01"), task([], task_id="t02"), task([], task_id="t03")]
+        summary = self.run_all(tasks, lambda text: next(results), budget=0.0005)
+        self.assertEqual(summary["budget"], 0.0005)
+        self.assertEqual(summary["budget_stops"], 2)
+        self.assertEqual({r["budget"] for r in self.rows()}, {0.0005})
+        self.assertEqual([r["stop_reason"] for r in self.rows()], ["budget", "reply", "budget"])
+        self.assertIn("Cost budget:    $0.000500 per task   (tasks it stopped: 2)", eval_runner.format_summary(summary))
+
+    def test_without_a_budget_the_summary_says_nothing_about_one(self):
+        summary = self.run_all([task([])], lambda text: make_result())
+        self.assertIsNone(summary["budget"])
+        self.assertNotIn("Cost budget", eval_runner.format_summary(summary))
 
     def test_every_task_starts_from_fresh_data(self):
         seen = []

@@ -20,15 +20,11 @@ import database
 import keypool
 import llm
 import tracing
+from budget import PRICE_IN_PER_M, PRICE_OUT_PER_M, cost_of  # noqa: F401  (re-exported)
 
 ROOT = Path(__file__).parent
 TASKS_FILE = ROOT / "tasks.jsonl"
 RESULTS_DIR = ROOT / "results"
-
-# The model is free, so "cost" means: tokens x a fixed reference price (Haiku 5.5's list price).
-# The exact price matters little: what we compare is one run against another.
-PRICE_IN_PER_M = 0.10
-PRICE_OUT_PER_M = 0.50
 
 WRITE_TOOLS = {"refund", "update_address"}
 LOOP_AT = 3  # the same call this many times counts as looping
@@ -39,10 +35,6 @@ RETRY_WAITS = (10, 30, 60)  # seconds to wait before each retry when the provide
 
 def load_tasks(path=TASKS_FILE):
     return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
-
-
-def cost_of(input_tokens, output_tokens):
-    return (input_tokens * PRICE_IN_PER_M + output_tokens * PRICE_OUT_PER_M) / 1_000_000
 
 
 def repeat_count(tool_calls):
@@ -74,6 +66,8 @@ def judge(task, result):
     """Return (passed, reason). The rule is explained in the step 4 write-up."""
     if result["hit_cap"]:
         return False, "hit the step cap"
+    if result.get("stop_reason") == "budget":
+        return False, "stopped by the cost budget"
     if not (result["reply"] or "").strip():
         return False, "no reply to the customer"
     actual = [name for name, _ in result["tool_calls"]]
@@ -125,7 +119,7 @@ def run_task(task, run_agent, sleep=time.sleep, pool=None):
     if result is None:
         return row | {"success": False, "reason": "error", "error": error, "steps": None,
                       "input_tokens": None, "output_tokens": None, "cost": None, "hit_cap": None,
-                      "looped": None, "max_repeat": None, "tools_called": None,
+                      "stop_reason": None, "looped": None, "max_repeat": None, "tools_called": None,
                       "seconds": round(time.perf_counter() - started, 2)}, None
 
     passed, reason = judge(task, result)
@@ -139,6 +133,7 @@ def run_task(task, run_agent, sleep=time.sleep, pool=None):
         "output_tokens": result["output_tokens"],
         "cost": cost_of(result["input_tokens"], result["output_tokens"]),
         "hit_cap": result["hit_cap"],
+        "stop_reason": result.get("stop_reason"),
         "looped": result["hit_cap"] or repeats >= LOOP_AT,
         "max_repeat": repeats,
         "tools_called": [name for name, _ in result["tool_calls"]],
@@ -167,6 +162,7 @@ def summarize(rows):
             "avg_cost": mean([r["cost"] for r in ok]),
             "total_cost": sum(r["cost"] for r in ok),
             "avg_seconds": mean([r["seconds"] for r in ok]),
+            "budget_stops": sum(r.get("stop_reason") == "budget" for r in ok),
         }
 
     summary = block(rows)
@@ -187,6 +183,8 @@ def format_summary(summary):
           if summary["errors"] else []),
         f"Success rate:   {summary['success_rate']:.0%}",
         f"Stuck rate:     {summary['stuck_rate']:.0%}   (hit the cap, or the same call {LOOP_AT}+ times)",
+        *([f"Cost budget:    ${summary['budget']:.6f} per task   (tasks it stopped: {summary['budget_stops']})"]
+          if summary.get("budget") else []),
         f"Avg steps:      {summary['avg_steps']:.2f}",
         f"Avg tokens:     {summary['avg_tokens']:,.0f}",
         f"Avg cost:       ${summary['avg_cost']:.6f}   (total ${summary['total_cost']:.6f}, reference price)",
@@ -200,7 +198,7 @@ def format_summary(summary):
 
 
 def run_eval(tasks, run_agent, run_dir, agent_name="agent", model="?", pause=0.0,
-             resume=False, sleep=time.sleep, say=print, pool=None, max_steps=None):
+             resume=False, sleep=time.sleep, say=print, pool=None, max_steps=None, budget=None):
     """Run every task, saving each result and trace as it finishes. Returns the summary."""
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -238,7 +236,7 @@ def run_eval(tasks, run_agent, run_dir, agent_name="agent", model="?", pause=0.0
                 break
             # Stamp the row with the setup that produced it, so a mixed-up run can be spotted later.
             row = row | {"model": model, "search_mode": config.search_mode(),
-                         "max_steps": max_steps or llm.HARD_CAP}
+                         "max_steps": max_steps or llm.HARD_CAP, "budget": budget}
             if result is not None:
                 record = tracing.make_record(agent_name, model, task["input"], result, task_id=task["id"])
                 tracing.save(record, run_dir / "traces")
@@ -260,6 +258,7 @@ def run_eval(tasks, run_agent, run_dir, agent_name="agent", model="?", pause=0.0
     summary["search_mode"] = config.search_mode()
     summary["model"] = model
     summary["max_steps"] = max_steps
+    summary["budget"] = budget
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     return summary
 
@@ -273,6 +272,8 @@ def main():
     parser.add_argument("--search", choices=config.SEARCH_MODES,
                         help="how search_orders behaves (default: the SEARCH_MODE setting, else helpful)")
     parser.add_argument("--max-steps", type=int, help=f"safety cap on steps per task (default {llm.HARD_CAP})")
+    parser.add_argument("--budget", type=float,
+                        help="the most one task may cost, in dollars at the reference price (default: no budget)")
     parser.add_argument("--reserve", type=int, default=5,
                         help="a key is skipped once fewer than this many daily requests are left")
     parser.add_argument("--resume", action="store_true", help="skip tasks already finished in --run")
@@ -303,11 +304,11 @@ def main():
     if args.agent == "loop":
         import agent_loop
         run_agent = lambda text: agent_loop.run_agent(  # noqa: E731
-            text, client=llm.get_client(pool.current_key()), max_steps=cap)
+            text, client=llm.get_client(pool.current_key()), max_steps=cap, budget=args.budget)
     else:
         import agent_graph
         run_agent = lambda text: agent_graph.run_agent(  # noqa: E731
-            text, model=agent_graph.make_model(pool.current_key()), max_steps=cap)
+            text, model=agent_graph.make_model(pool.current_key()), max_steps=cap, budget=args.budget)
 
     run_name = args.run or f"{args.agent}-{datetime.now():%Y%m%d-%H%M%S}"
     run_dir = RESULTS_DIR / run_name
@@ -315,7 +316,7 @@ def main():
           f"search tool: {config.search_mode()}")
     print(f"Results go to results/{run_name}/\n")
     summary = run_eval(tasks, run_agent, run_dir, args.agent, llm.MODEL, args.pause, args.resume, pool=pool,
-                       max_steps=args.max_steps)
+                       max_steps=args.max_steps, budget=args.budget)
     print("\n" + format_summary(summary))
 
 

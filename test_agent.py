@@ -216,6 +216,98 @@ class AgentTests(unittest.TestCase):
         self.assertNotIn("someone will", text)  # no human hand-off exists yet, so none is promised
         self.assertNotIn("nothing was changed", text)  # earlier actions stay taken
 
+    # ----- cost budget -----
+    # Every fake model call below uses 1000 tokens in and 100 out, which costs $0.00015.
+
+    def budget_run(self, budget, max_steps=10, script=None):
+        """The same stuck agent in both versions: (plain loop result, graph result)."""
+        client = FakeClient(script or (lambda n: fake_reply(
+            calls=[(f"c{n}", "get_order", '{"order_id": 9999}')], usage=(1000, 100))))
+        model = FakeModel(lambda n: ai(calls=[(f"c{n}", "get_order", {"order_id": 9999})], usage=(1000, 100)))
+        loop = agent_loop.run_agent("Hi", client=client, model="fake", max_steps=max_steps, budget=budget)
+        graph = agent_graph.run_agent("Hi", model=model, max_steps=max_steps, budget=budget)
+        return loop, graph
+
+    def test_the_budget_stops_the_task_once_it_is_crossed(self):
+        for result in self.budget_run(0.0004):  # 3 calls cost 0.00045, which is over 0.0004
+            self.assertEqual(result["steps"], 3)
+            self.assertEqual(result["stop_reason"], "budget")
+            self.assertFalse(result["hit_cap"])  # the budget stopped it, not the step limit
+            self.assertEqual(result["reply"], llm.FALLBACK_MESSAGE)
+            self.assertAlmostEqual(result["cost"], 0.00045)
+            self.assertEqual(len(result["tool_calls"]), 2)  # step 3's request was NOT carried out
+
+    def test_a_budget_stop_leaves_the_last_tool_call_unrun_in_the_trace(self):
+        for result in self.budget_run(0.0004):
+            kinds = [e["type"] for e in result["trace"]]
+            self.assertEqual(kinds, ["model", "tool", "model", "tool", "model", "end"])
+            self.assertEqual(result["trace"][-1]["reason"], "budget")
+            self.assertEqual(result["trace"][-2]["tool_requests"][0]["name"], "get_order")  # asked for, not run
+
+    def test_exactly_at_the_budget_is_not_over_it(self):
+        for result in self.budget_run(0.0003):  # step 2 totals exactly 0.0003: not over; step 3 is
+            self.assertEqual(result["steps"], 3)
+        for result in self.budget_run(0.00015):  # step 1 is exactly at it; step 2 crosses
+            self.assertEqual(result["steps"], 2)
+
+    def test_the_cost_can_overshoot_the_budget_by_at_most_one_call(self):
+        for result in self.budget_run(0.0001):  # even the first call is over
+            self.assertEqual(result["steps"], 1)
+            self.assertEqual(result["tool_calls"], [])
+            self.assertAlmostEqual(result["cost"], 0.00015)
+
+    def test_both_versions_stop_the_same_way_at_every_budget(self):
+        for budget in (0.0001, 0.00015, 0.0004, 0.001, 1.0, None):
+            loop, graph = self.budget_run(budget, max_steps=4)
+            self.assertEqual(without_times(loop), without_times(graph), budget)
+
+    def test_the_step_limit_still_works_with_a_roomy_budget(self):
+        for result in self.budget_run(1.0, max_steps=3):
+            self.assertEqual((result["steps"], result["stop_reason"], result["hit_cap"]), (3, "step_limit", True))
+
+    def test_without_a_budget_the_cost_is_counted_but_never_stops_the_run(self):
+        for result in self.budget_run(None, max_steps=4):
+            self.assertEqual(result["stop_reason"], "step_limit")
+            self.assertIsNone(result["budget"])
+            self.assertAlmostEqual(result["cost"], 4 * 0.00015)
+
+    def test_a_final_reply_is_never_cut_off_by_the_budget(self):
+        pricey = (10**7, 10**6)  # costs $1.50, far over the budget
+        loop = agent_loop.run_agent("Hi", model="fake", budget=0.001,
+                                    client=FakeClient([fake_reply("All done.", usage=pricey)]))
+        graph = agent_graph.run_agent("Hi", budget=0.001, model=FakeModel([ai("All done.", usage=pricey)]))
+        for result in (loop, graph):
+            self.assertEqual((result["reply"], result["stop_reason"]), ("All done.", "reply"))
+            self.assertGreater(result["cost"], 0.001)
+
+    def test_a_refund_requested_on_the_call_that_crosses_the_budget_is_not_made(self):
+        def refund_on_the_third_call(n):
+            if n < 2:
+                return fake_reply(calls=[(f"c{n}", "get_order", '{"order_id": 4521}')], usage=(1000, 100))
+            return fake_reply(calls=[("r", "refund", '{"order_id": 4521, "amount": 64.8}')], usage=(1000, 100))
+
+        loop = agent_loop.run_agent("Refund 4521", client=FakeClient(refund_on_the_third_call),
+                                    model="fake", budget=0.0004)
+        self.assertEqual(loop["stop_reason"], "budget")
+        self.assertEqual(tools.get_order(4521)["order"]["refunded"], 0)  # nothing was refunded
+        database.init_db()
+        graph = agent_graph.run_agent("Refund 4521", budget=0.0004, model=FakeModel(lambda n: (
+            ai(calls=[(f"c{n}", "get_order", {"order_id": 4521})], usage=(1000, 100)) if n < 2 else
+            ai(calls=[("r", "refund", {"order_id": 4521, "amount": 64.8})], usage=(1000, 100)))))
+        self.assertEqual(graph["stop_reason"], "budget")
+        self.assertEqual(tools.get_order(4521)["order"]["refunded"], 0)
+        self.assertNotIn("refund", [name for name, _ in graph["tool_calls"] + loop["tool_calls"]])
+
+    def test_the_trace_shows_the_running_cost(self):
+        loop, _ = self.budget_run(0.0004)
+        costs = [e["cost_so_far"] for e in loop["trace"] if e["type"] == "model"]
+        for got, want in zip(costs, (0.00015, 0.0003, 0.00045)):
+            self.assertAlmostEqual(got, want)
+        record = tracing.make_record("loop", "fake", "Hi", loop)
+        story = tracing.format_trace(record)
+        self.assertIn("cost so far $0.000450", story)
+        self.assertIn("STOPPED by the cost budget", story)
+
     # ----- search mode -----
 
     def test_agent_sends_the_description_for_the_current_search_mode(self):

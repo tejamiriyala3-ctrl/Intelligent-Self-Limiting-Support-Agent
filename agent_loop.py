@@ -6,6 +6,7 @@ import time
 
 import llm
 import tracing
+from budget import CostTracker
 from tools import run_tool
 
 
@@ -24,8 +25,11 @@ def parse_arguments(raw):
     return args, None
 
 
-def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_event=None):
-    """Let the model use tools until it replies. A step is one call to the model."""
+def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_event=None, budget=None):
+    """Let the model use tools until it replies. A step is one call to the model.
+
+    `budget` (dollars, reference price) is the most this task may cost. None means no budget.
+    """
     client = client or llm.get_client()
     model = model or llm.MODEL
 
@@ -34,6 +38,7 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
         {"role": "user", "content": user_message},
     ]
     trace = []  # a record of everything that happens, see tracing.py
+    tracker = CostTracker(budget)
 
     def record(event):
         trace.append(event)
@@ -47,7 +52,9 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
         "output_tokens": 0,
         "tool_calls": [],  # every (tool name, arguments) the model asked for, in order
         "hit_cap": False,  # True when the step limit stopped the run
-        "stop_reason": "reply",  # "reply" (the model answered) or "step_limit"
+        "stop_reason": "reply",  # "reply" (the model answered), "step_limit" or "budget"
+        "cost": 0.0,  # what the task cost, at the reference price
+        "budget": budget,
         "trace": trace,
     }
 
@@ -68,6 +75,7 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
             tokens_out = response.usage.completion_tokens or 0
         result["input_tokens"] += tokens_in
         result["output_tokens"] += tokens_out
+        result["cost"] = tracker.add(tokens_in, tokens_out)
 
         # Read the model's tool requests (the arguments arrive as text and may be broken).
         requests = []
@@ -78,11 +86,21 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
             result["steps"], tokens_in, tokens_out, took, message.content,
             [(call.function.name, args if args is not None else {"_unparseable": call.function.arguments})
              for call, args, _ in requests],
+            cost=result["cost"],
         ))
 
         if not requests:  # no tool wanted: this is the final reply
             result["reply"] = message.content
             record(tracing.end_event("reply", message.content))
+            return result
+
+        if tracker.exceeded:
+            # Over budget and the model wants to do more: stop BEFORE running its tool calls,
+            # so no further action (a refund, say) is taken. The cost can overshoot the budget
+            # by at most this one model call, because we only learn the cost after the call.
+            result["stop_reason"] = "budget"
+            result["reply"] = llm.FALLBACK_MESSAGE
+            record(tracing.end_event("budget", llm.FALLBACK_MESSAGE))
             return result
 
         # Keep the model's request in the history, then answer each call.

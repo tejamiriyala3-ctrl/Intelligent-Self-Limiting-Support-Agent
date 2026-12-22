@@ -84,7 +84,8 @@ def describe(event):
     """Plain-words lines for one thing the agent just did."""
     if event["type"] == "model":
         lines = [f"Step {event['step']}: the model thought for {event['seconds']}s "
-                 f"({event['input_tokens']:,} tokens in, {event['output_tokens']:,} out)"]
+                 f"({event['input_tokens']:,} tokens in, {event['output_tokens']:,} out)"
+                 + (f"   cost so far ${event['cost_so_far']:.6f}" if event.get("cost_so_far") is not None else "")]
         lines += [f"    it asks to use the tool  {r['name']}({json.dumps(r['arguments'])})"
                   for r in event["tool_requests"]]
         return lines
@@ -92,11 +93,14 @@ def describe(event):
         return [f"    our code ran the tool; it returned  {short(event['output'])}"]
     if event["reason"] == "reply":
         return [f"    the model answers the customer:  {short(event['reply'], 160)}"]
+    if event["reason"] == "budget":
+        return ["    !! the COST BUDGET stopped the run: the model's next tool calls were NOT carried out",
+                f"    the customer is sent this polite message instead:  {short(event['reply'], 160)}"]
     return ["    !! the STEP LIMIT stopped the run: the model never gave a final answer",
             f"    the customer is sent this polite message instead:  {short(event['reply'], 160)}"]
 
 
-def run_one(task, client, say, slow, max_steps):
+def run_one(task, client, say, slow, max_steps, budget=None):
     """Reset the data, run the agent while narrating it, then score it. Returns a summary row."""
     say("")
     say("=" * 78)
@@ -113,7 +117,8 @@ def run_one(task, client, say, slow, max_steps):
             time.sleep(slow)
 
     try:
-        result = agent_loop.run_agent(task["input"], client=client, max_steps=max_steps, on_event=watch)
+        result = agent_loop.run_agent(task["input"], client=client, max_steps=max_steps, on_event=watch,
+                                      budget=budget)
     except Exception as exc:
         busy = eval_runner.is_temporary(exc)
         say(f"  !! the model call failed: {type(exc).__name__}"
@@ -142,6 +147,7 @@ def main(argv=None):
     parser.add_argument("--slow", type=float, nargs="?", const=1.0, default=0.0,
                         help="pause this many seconds after each event (default 1.0 if given)")
     parser.add_argument("--max-steps", type=int, help="safety cap (default 25; the fake demo uses 8)")
+    parser.add_argument("--budget", type=float, help="most one task may cost, in dollars (default: none)")
     parser.add_argument("--save", action="store_true", help="also write the output to demo_notes/")
     args = parser.parse_args(argv)
 
@@ -163,7 +169,8 @@ def main(argv=None):
         if unscripted:
             parser.error(f"--fake only has scripts for {sorted(FAKE_SCRIPTS)}")
 
-    say(f"LIVE DEMO  {datetime.now():%Y-%m-%d %H:%M}   search tool: {config.search_mode()}")
+    say(f"LIVE DEMO  {datetime.now():%Y-%m-%d %H:%M}   search tool: {config.search_mode()}"
+        + (f"   cost budget: ${args.budget:.6f}" if args.budget else ""))
     pool = None
     if args.fake:
         say("FAKE MODE: a scripted model answers. No API calls. Anything marked SIMULATED is made up,")
@@ -187,7 +194,7 @@ def main(argv=None):
                     client, cap = ScriptedClient(script), args.max_steps or 8
                 else:
                     client, cap = llm.get_client(pool.current_key()), args.max_steps or llm.HARD_CAP
-                rows.append(run_one(task, client, say, args.slow, cap))
+                rows.append(run_one(task, client, say, args.slow, cap, args.budget))
         finally:
             database.DB_PATH = original
 
