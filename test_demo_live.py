@@ -47,6 +47,12 @@ class DemoTests(unittest.TestCase):
             self.assertIn(expected, text)
         self.assertNotIn("STEP LIMIT stopped", text)
 
+    def test_escalation_opens_a_ticket_and_shows_it(self):
+        rows, text = run_demo("--fake", "--ids", "t42", "--repeat-limit", "3", "--escalate")
+        for expected in ("escalation: on", "'needs human' ticket was opened: #1", "ticket #1 for a person",
+                         "status open, stopped by repeat", "someone will follow up"):
+            self.assertIn(expected, text)
+
     def test_fake_loop_is_marked_as_made_up_every_time(self):
         _, text = run_demo("--fake", "--ids", "t42")
         self.assertIn("a SIMULATED loop (made up)", text)

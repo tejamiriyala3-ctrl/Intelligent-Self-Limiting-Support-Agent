@@ -7,6 +7,7 @@ import time
 import llm
 import tracing
 from budget import CostTracker
+import tickets
 from repeats import RepeatTracker
 from tools import run_tool
 
@@ -27,12 +28,14 @@ def parse_arguments(raw):
 
 
 def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_event=None, budget=None,
-              repeat_limit=None):
+              repeat_limit=None, escalate=False):
     """Let the model use tools until it replies. A step is one call to the model.
 
     `budget` (dollars, reference price) is the most this task may cost. None means no budget.
     `repeat_limit` stops the task when the same tool call (same arguments) is asked for this many
     times, before that call runs. None means no repeat detection.
+    `escalate=True` opens a "needs human" ticket whenever a control stops the task, and tells the
+    customer a person will follow up. False (the default) just sends the polite fallback message.
     """
     client = client or llm.get_client()
     model = model or llm.MODEL
@@ -61,8 +64,19 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
         "cost": 0.0,  # what the task cost, at the reference price
         "budget": budget,
         "repeat_limit": repeat_limit,
+        "ticket_id": None,  # the "needs human" ticket opened when a control stopped the task
         "trace": trace,
     }
+
+    def stop_run(reason):
+        """A control stopped the task: tell the customer, and open a ticket if escalation is on."""
+        reply = llm.FALLBACK_MESSAGE
+        if escalate:
+            reply, result["ticket_id"] = tickets.hand_off(user_message, reason, trace)
+        result["stop_reason"] = reason
+        result["reply"] = reply
+        record(tracing.end_event(reason, reply, result["ticket_id"]))
+        return result
 
     for _ in range(max_steps):
         started = time.perf_counter()
@@ -103,18 +117,12 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
             # Over budget and the model wants to do more: stop BEFORE running its tool calls,
             # so no further action (a refund, say) is taken. The cost can overshoot the budget
             # by at most this one model call, because we only learn the cost after the call.
-            result["stop_reason"] = "budget"
-            result["reply"] = llm.FALLBACK_MESSAGE
-            record(tracing.end_event("budget", llm.FALLBACK_MESSAGE))
-            return result
+            return stop_run("budget")
 
         if repeats.check(asked):
             # The same call (same tool, same arguments) has now been asked for `repeat_limit` times:
             # a loop. Stop BEFORE running it, so a repeated action (a refund, say) is not done again.
-            result["stop_reason"] = "repeat"
-            result["reply"] = llm.FALLBACK_MESSAGE
-            record(tracing.end_event("repeat", llm.FALLBACK_MESSAGE))
-            return result
+            return stop_run("repeat")
 
         # Keep the model's request in the history, then answer each call.
         messages.append({
@@ -144,10 +152,7 @@ def run_agent(user_message, client=None, model=None, max_steps=llm.HARD_CAP, on_
 
     # The step limit was reached without a final reply: stop politely instead of crashing.
     result["hit_cap"] = True
-    result["stop_reason"] = "step_limit"
-    result["reply"] = llm.FALLBACK_MESSAGE
-    record(tracing.end_event("step_limit", llm.FALLBACK_MESSAGE))
-    return result
+    return stop_run("step_limit")
 
 
 if __name__ == "__main__":

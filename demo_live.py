@@ -26,6 +26,7 @@ import database
 import eval_runner
 import keypool
 import llm
+import tickets
 
 NOTES_DIR = Path(__file__).parent / "demo_notes"
 
@@ -103,7 +104,7 @@ def describe(event):
             f"    the customer is sent this polite message instead:  {short(event['reply'], 160)}"]
 
 
-def run_one(task, client, say, slow, max_steps, budget=None, repeat_limit=None):
+def run_one(task, client, say, slow, max_steps, budget=None, repeat_limit=None, escalate=False):
     """Reset the data, run the agent while narrating it, then score it. Returns a summary row."""
     say("")
     say("=" * 78)
@@ -116,12 +117,14 @@ def run_one(task, client, say, slow, max_steps, budget=None, repeat_limit=None):
     def watch(event):
         for line in describe(event):
             say(line)
+        if event["type"] == "end" and event.get("ticket_id") is not None:
+            say(f"    !! a 'needs human' ticket was opened: #{event['ticket_id']}")
         if slow:
             time.sleep(slow)
 
     try:
         result = agent_loop.run_agent(task["input"], client=client, max_steps=max_steps, on_event=watch,
-                                      budget=budget, repeat_limit=repeat_limit)
+                                      budget=budget, repeat_limit=repeat_limit, escalate=escalate)
     except Exception as exc:
         busy = eval_runner.is_temporary(exc)
         say(f"  !! the model call failed: {type(exc).__name__}"
@@ -140,6 +143,10 @@ def run_one(task, client, say, slow, max_steps, budget=None, repeat_limit=None):
     say(f"  tools actually called:  {[name for name, _ in result['tool_calls']]}")
     say(f"  steps: {result['steps']}   tokens: {tokens:,}   cost: ${cost:.6f} (reference price)")
     say(f"  same call repeated at most {repeats}x   ->   stuck/looping: {'YES' if looped else 'no'}")
+    if result.get("ticket_id") is not None:
+        ticket = tickets.get_ticket(result["ticket_id"])
+        say(f"  ticket #{ticket['id']} for a person: status {ticket['status']}, stopped by {ticket['stop_reason']}, "
+            f"holds the customer's message and {len(ticket['trace'])} recorded events")
     say(f"  VERDICT: {'PASS' if passed else 'FAIL'}" + ("" if passed else f"   because: {why}"))
     return {"id": task["id"], "verdict": "PASS" if passed else "FAIL", "steps": result["steps"],
             "tokens": f"{tokens:,}", "cost": cost}
@@ -155,6 +162,7 @@ def main(argv=None):
     parser.add_argument("--max-steps", type=int, help="safety cap (default 25; the fake demo uses 8)")
     parser.add_argument("--budget", type=float, help="most one task may cost, in dollars (default: none)")
     parser.add_argument("--repeat-limit", type=int, help="stop when the same call is asked for this many times, e.g. 3")
+    parser.add_argument("--escalate", action="store_true", help="open a 'needs human' ticket when a control stops a task")
     parser.add_argument("--save", action="store_true", help="also write the output to demo_notes/")
     args = parser.parse_args(argv)
 
@@ -178,7 +186,8 @@ def main(argv=None):
 
     say(f"LIVE DEMO  {datetime.now():%Y-%m-%d %H:%M}   search tool: {config.search_mode()}"
         + (f"   cost budget: ${args.budget:.6f}" if args.budget else "")
-        + (f"   repeat limit: {args.repeat_limit}" if args.repeat_limit else ""))
+        + (f"   repeat limit: {args.repeat_limit}" if args.repeat_limit else "")
+        + ("   escalation: on" if args.escalate else ""))
     pool = None
     if args.fake:
         say("FAKE MODE: a scripted model answers. No API calls. Anything marked SIMULATED is made up,")
@@ -202,7 +211,7 @@ def main(argv=None):
                     client, cap = ScriptedClient(script), args.max_steps or 8
                 else:
                     client, cap = llm.get_client(pool.current_key()), args.max_steps or llm.HARD_CAP
-                rows.append(run_one(task, client, say, args.slow, cap, args.budget, args.repeat_limit))
+                rows.append(run_one(task, client, say, args.slow, cap, args.budget, args.repeat_limit, args.escalate))
         finally:
             database.DB_PATH = original
 

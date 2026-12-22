@@ -44,9 +44,12 @@ def tool_event(step, name, arguments, output, seconds):
     }
 
 
-def end_event(reason, reply):
+def end_event(reason, reply, ticket_id=None):
     """How the run finished: 'reply' (the model answered), or we stopped it: 'step_limit', 'budget' or 'repeat'."""
-    return {"type": "end", "reason": reason, "reply": reply}
+    event = {"type": "end", "reason": reason, "reply": reply}
+    if ticket_id is not None:  # only present when a "needs human" ticket was opened
+        event["ticket_id"] = ticket_id
+    return event
 
 
 # ---------- saving ----------
@@ -113,6 +116,8 @@ def format_trace(record):
                     "repeat": "repeat detector (the same call asked for again), before running that call",
                 }.get(event["reason"], "step limit")
                 lines.append(f"    STOPPED by the {what}, before the model gave a final answer")
+                if event.get("ticket_id") is not None:
+                    lines.append(f"    handed to a human: ticket #{event['ticket_id']} (status open)")
                 if event["reply"]:
                     lines.append(f"    customer was told: {_short(event['reply'], 200)}")
     lines += [

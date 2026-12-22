@@ -183,6 +183,21 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("Repeat limit:   stops when one call is asked for 3 times   (tasks it stopped: 1)",
                       eval_runner.format_summary(summary))
 
+    def test_escalation_is_recorded_and_tickets_are_counted(self):
+        results = iter([make_result(stop_reason="repeat"), make_result()])
+        results = iter([dict(r, ticket_id=(1 if r["stop_reason"] == "repeat" else None)) for r in results])
+        tasks = [task([], task_id="t01"), task([], task_id="t02")]
+        summary = self.run_all(tasks, lambda text: next(results), escalate=True)
+        self.assertEqual((summary["escalate"], summary["tickets"]), (True, 1))
+        self.assertEqual([r["ticket_id"] for r in self.rows()], [1, None])
+        self.assertEqual({r["escalate"] for r in self.rows()}, {True})
+        self.assertIn("Escalation:     on   (tickets opened for a human: 1)", eval_runner.format_summary(summary))
+
+    def test_without_escalation_the_summary_says_nothing_about_it(self):
+        summary = self.run_all([task([])], lambda text: make_result())
+        self.assertFalse(summary["escalate"])
+        self.assertNotIn("Escalation", eval_runner.format_summary(summary))
+
     def test_without_a_repeat_limit_the_summary_says_nothing_about_one(self):
         summary = self.run_all([task([])], lambda text: make_result())
         self.assertIsNone(summary["repeat_limit"])

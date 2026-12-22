@@ -26,6 +26,16 @@ FALLBACK_MESSAGE = (
     "waiting. Please try again, or contact our support team and mention what you asked for."
 )
 
+
+
+def escalation_message(ticket_id):
+    """What the customer is told when a control stops a task AND a ticket was saved for a person."""
+    return (
+        f"I'm sorry, I wasn't able to finish this request. I've passed it to our support team as "
+        f"ticket #{ticket_id}, and someone will follow up with you. You don't need to do anything else."
+    )
+
+
 # Plain on purpose. Anti-looping rules are Phase 4's job, and we need an honest baseline.
 SYSTEM_PROMPT = (
     "You are a customer support agent for an online shop. You can look up orders, "

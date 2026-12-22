@@ -11,6 +11,7 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 import llm
 import tracing
 from budget import CostTracker
+import tickets
 from repeats import RepeatTracker
 from tools import run_tool
 
@@ -92,7 +93,7 @@ def build_graph(model, trace, tracker, repeats=None, stop=None):
     return graph.compile()
 
 
-def run_agent(user_message, model=None, max_steps=llm.HARD_CAP, budget=None, repeat_limit=None):
+def run_agent(user_message, model=None, max_steps=llm.HARD_CAP, budget=None, repeat_limit=None, escalate=False):
     """Same inputs and the same result shape as agent_loop.run_agent."""
     trace = []
     tracker = CostTracker(budget)
@@ -122,6 +123,7 @@ def run_agent(user_message, model=None, max_steps=llm.HARD_CAP, budget=None, rep
         "cost": tracker.total,
         "budget": budget,
         "repeat_limit": repeat_limit,
+        "ticket_id": None,
         "trace": trace,
     }
     for message in state["messages"]:
@@ -139,9 +141,12 @@ def run_agent(user_message, model=None, max_steps=llm.HARD_CAP, budget=None, rep
         ]
     if hit_cap or stopped_by:  # we stopped the run: reply politely instead of crashing
         result["reply"] = llm.FALLBACK_MESSAGE
+        if escalate:  # ...and leave a ticket so a person can pick the task up
+            result["reply"], result["ticket_id"] = tickets.hand_off(
+                user_message, result["stop_reason"], trace)
     elif isinstance(last, AIMessage):
         result["reply"] = last.content
-    trace.append(tracing.end_event(result["stop_reason"], result["reply"]))
+    trace.append(tracing.end_event(result["stop_reason"], result["reply"], result["ticket_id"]))
     return result
 
 

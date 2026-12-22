@@ -383,6 +383,87 @@ class AgentTests(unittest.TestCase):
         self.assertIn("STOPPED by the repeat detector", story)
         self.assertNotIn("step limit", story)
 
+    # ----- escalation to a human -----
+
+    def stuck_with_escalation(self, version, **limits):
+        call = ("get_order", {"order_id": 9999})
+        if version == "loop":
+            return agent_loop.run_agent("Where is 9999?", model="fake", escalate=True, **limits,
+                                        client=FakeClient(lambda n: fake_reply(
+                                            calls=[(f"c{n}", call[0], json.dumps(call[1]))], usage=(1000, 100))))
+        return agent_graph.run_agent("Where is 9999?", escalate=True, **limits,
+                                     model=FakeModel(lambda n: ai(calls=[(f"c{n}", *call)], usage=(1000, 100))))
+
+    def test_every_stop_reason_opens_one_ticket_in_both_versions(self):
+        import tickets
+        for reason, limits in (("step_limit", {"max_steps": 3}), ("budget", {"budget": 0.0004}),
+                               ("repeat", {"repeat_limit": 3})):
+            for version in ("loop", "graph"):
+                database.init_db()
+                conn = database.connect()
+                conn.execute("DROP TABLE IF EXISTS tickets")
+                conn.close()
+                result = self.stuck_with_escalation(version, **limits)
+                self.assertEqual(result["stop_reason"], reason, (reason, version))
+                self.assertEqual(result["ticket_id"], 1)
+                self.assertEqual(len(tickets.list_tickets()), 1)  # exactly one
+                ticket = tickets.get_ticket(1)
+                self.assertEqual((ticket["stop_reason"], ticket["customer_message"], ticket["status"]),
+                                 (reason, "Where is 9999?", "open"))
+                self.assertEqual(ticket["trace"], result["trace"][:-1])  # everything up to the stop
+                self.assertIn("ticket #1", result["reply"])
+                self.assertIn("someone will follow up", result["reply"])
+                self.assertEqual(result["trace"][-1]["ticket_id"], 1)
+
+    def test_both_versions_make_the_same_ticket_and_reply(self):
+        for limits in ({"max_steps": 3}, {"budget": 0.0004}, {"repeat_limit": 3}):
+            outcomes = []
+            for version in ("loop", "graph"):
+                database.init_db()
+                conn = database.connect()
+                conn.execute("DROP TABLE IF EXISTS tickets")
+                conn.close()
+                outcomes.append(without_times(self.stuck_with_escalation(version, **limits)))
+            self.assertEqual(outcomes[0], outcomes[1], limits)
+
+    def test_a_normal_reply_opens_no_ticket(self):
+        import tickets
+        loop = agent_loop.run_agent("Hi", model="fake", escalate=True, client=FakeClient([fake_reply("Hello!")]))
+        graph = agent_graph.run_agent("Hi", escalate=True, model=FakeModel([ai("Hello!")]))
+        for result in (loop, graph):
+            self.assertEqual((result["reply"], result["ticket_id"], result["stop_reason"]), ("Hello!", None, "reply"))
+        self.assertEqual(tickets.list_tickets(), [])
+
+    def test_escalation_is_off_by_default(self):
+        import tickets
+        for version in ("loop", "graph"):
+            call = ("get_order", {"order_id": 9999})
+            result = (agent_loop.run_agent("Hi", model="fake", max_steps=2, client=FakeClient(
+                lambda n: fake_reply(calls=[(f"c{n}", call[0], json.dumps(call[1]))])))
+                if version == "loop" else agent_graph.run_agent(
+                    "Hi", max_steps=2, model=FakeModel(lambda n: ai(calls=[(f"c{n}", *call)]))))
+            self.assertEqual((result["reply"], result["ticket_id"]), (llm.FALLBACK_MESSAGE, None))
+        self.assertEqual(tickets.list_tickets(), [])
+
+    def test_if_the_ticket_cannot_be_saved_the_customer_gets_the_plain_message(self):
+        with mock.patch("tickets.create_ticket", return_value=None):
+            loop = self.stuck_with_escalation("loop", repeat_limit=3)
+            graph = self.stuck_with_escalation("graph", repeat_limit=3)
+        for result in (loop, graph):
+            self.assertEqual((result["reply"], result["ticket_id"]), (llm.FALLBACK_MESSAGE, None))
+            self.assertEqual(result["stop_reason"], "repeat")
+
+    def test_the_escalation_message_names_the_ticket(self):
+        text = llm.escalation_message(7)
+        self.assertIn("sorry", text.lower())
+        self.assertIn("#7", text)
+        self.assertNotIn("nothing was changed", text)  # earlier actions stay taken
+
+    def test_the_trace_story_mentions_the_ticket(self):
+        result = self.stuck_with_escalation("loop", repeat_limit=3)
+        story = tracing.format_trace(tracing.make_record("loop", "fake", "Hi", result))
+        self.assertIn("handed to a human: ticket #1", story)
+
     # ----- search mode -----
 
     def test_agent_sends_the_description_for_the_current_search_mode(self):
