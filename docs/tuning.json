@@ -1,0 +1,767 @@
+{
+  "avg_cost": 0.000451186,
+  "sweep": {
+    "step limit": [
+      {
+        "label": "5 steps",
+        "args": {
+          "max_steps": 5
+        },
+        "all": {
+          "setting": {
+            "max_steps": 5
+          },
+          "tasks": 50,
+          "passing": 40,
+          "stuck": 13,
+          "stopped": 6,
+          "stopped_stuck": 6,
+          "stopped_passing": 3,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 7,
+          "cost_before": 0.0225593,
+          "cost_after": 0.0202892,
+          "steps_before": 159,
+          "steps_after": 149,
+          "passed_after": 37,
+          "stopped_ids": [
+            "t19",
+            "t23",
+            "t27",
+            "t36",
+            "t44",
+            "t46"
+          ],
+          "cost_saved": 0.10062812232649065,
+          "steps_saved": 10
+        },
+        "selection": {
+          "setting": {
+            "max_steps": 5
+          },
+          "tasks": 25,
+          "passing": 20,
+          "stuck": 6,
+          "stopped": 3,
+          "stopped_stuck": 3,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 3,
+          "cost_before": 0.010393300000000001,
+          "cost_after": 0.0095161,
+          "steps_before": 77,
+          "steps_after": 73,
+          "passed_after": 20,
+          "stopped_ids": [
+            "t19",
+            "t23",
+            "t27"
+          ],
+          "cost_saved": 0.08440052726275593,
+          "steps_saved": 4
+        }
+      },
+      {
+        "label": "10 steps",
+        "args": {
+          "max_steps": 10
+        },
+        "all": {
+          "setting": {
+            "max_steps": 10
+          },
+          "tasks": 50,
+          "passing": 40,
+          "stuck": 13,
+          "stopped": 0,
+          "stopped_stuck": 0,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 13,
+          "cost_before": 0.0225593,
+          "cost_after": 0.0225593,
+          "steps_before": 159,
+          "steps_after": 159,
+          "passed_after": 40,
+          "stopped_ids": [],
+          "cost_saved": 0.0,
+          "steps_saved": 0
+        },
+        "selection": {
+          "setting": {
+            "max_steps": 10
+          },
+          "tasks": 25,
+          "passing": 20,
+          "stuck": 6,
+          "stopped": 0,
+          "stopped_stuck": 0,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 6,
+          "cost_before": 0.010393300000000001,
+          "cost_after": 0.010393300000000001,
+          "steps_before": 77,
+          "steps_after": 77,
+          "passed_after": 20,
+          "stopped_ids": [],
+          "cost_saved": 0.0,
+          "steps_saved": 0
+        }
+      },
+      {
+        "label": "15 steps",
+        "args": {
+          "max_steps": 15
+        },
+        "all": {
+          "setting": {
+            "max_steps": 15
+          },
+          "tasks": 50,
+          "passing": 40,
+          "stuck": 13,
+          "stopped": 0,
+          "stopped_stuck": 0,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 13,
+          "cost_before": 0.0225593,
+          "cost_after": 0.0225593,
+          "steps_before": 159,
+          "steps_after": 159,
+          "passed_after": 40,
+          "stopped_ids": [],
+          "cost_saved": 0.0,
+          "steps_saved": 0
+        },
+        "selection": {
+          "setting": {
+            "max_steps": 15
+          },
+          "tasks": 25,
+          "passing": 20,
+          "stuck": 6,
+          "stopped": 0,
+          "stopped_stuck": 0,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 6,
+          "cost_before": 0.010393300000000001,
+          "cost_after": 0.010393300000000001,
+          "steps_before": 77,
+          "steps_after": 77,
+          "passed_after": 20,
+          "stopped_ids": [],
+          "cost_saved": 0.0,
+          "steps_saved": 0
+        }
+      }
+    ],
+    "cost budget": [
+      {
+        "label": "1.5x average ($0.000677)",
+        "args": {
+          "budget": 0.000676779
+        },
+        "all": {
+          "setting": {
+            "budget": 0.000676779
+          },
+          "tasks": 50,
+          "passing": 40,
+          "stuck": 13,
+          "stopped": 3,
+          "stopped_stuck": 3,
+          "stopped_passing": 2,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 10,
+          "cost_before": 0.0225593,
+          "cost_after": 0.021460000000000003,
+          "steps_before": 159,
+          "steps_after": 155,
+          "passed_after": 38,
+          "stopped_ids": [
+            "t23",
+            "t44",
+            "t46"
+          ],
+          "cost_saved": 0.04872934887164038,
+          "steps_saved": 4
+        },
+        "selection": {
+          "setting": {
+            "budget": 0.000676779
+          },
+          "tasks": 25,
+          "passing": 20,
+          "stuck": 6,
+          "stopped": 1,
+          "stopped_stuck": 1,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 5,
+          "cost_before": 0.010393300000000001,
+          "cost_after": 0.010099200000000001,
+          "steps_before": 77,
+          "steps_after": 76,
+          "passed_after": 20,
+          "stopped_ids": [
+            "t23"
+          ],
+          "cost_saved": 0.028297076000885157,
+          "steps_saved": 1
+        }
+      },
+      {
+        "label": "2x average ($0.000902)",
+        "args": {
+          "budget": 0.000902372
+        },
+        "all": {
+          "setting": {
+            "budget": 0.000902372
+          },
+          "tasks": 50,
+          "passing": 40,
+          "stuck": 13,
+          "stopped": 1,
+          "stopped_stuck": 1,
+          "stopped_passing": 1,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 12,
+          "cost_before": 0.0225593,
+          "cost_after": 0.0222951,
+          "steps_before": 159,
+          "steps_after": 158,
+          "passed_after": 39,
+          "stopped_ids": [
+            "t46"
+          ],
+          "cost_saved": 0.01171135629208353,
+          "steps_saved": 1
+        },
+        "selection": {
+          "setting": {
+            "budget": 0.000902372
+          },
+          "tasks": 25,
+          "passing": 20,
+          "stuck": 6,
+          "stopped": 0,
+          "stopped_stuck": 0,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 6,
+          "cost_before": 0.010393300000000001,
+          "cost_after": 0.010393300000000001,
+          "steps_before": 77,
+          "steps_after": 77,
+          "passed_after": 20,
+          "stopped_ids": [],
+          "cost_saved": 0.0,
+          "steps_saved": 0
+        }
+      },
+      {
+        "label": "3x average ($0.001354)",
+        "args": {
+          "budget": 0.001353558
+        },
+        "all": {
+          "setting": {
+            "budget": 0.001353558
+          },
+          "tasks": 50,
+          "passing": 40,
+          "stuck": 13,
+          "stopped": 0,
+          "stopped_stuck": 0,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 13,
+          "cost_before": 0.0225593,
+          "cost_after": 0.0225593,
+          "steps_before": 159,
+          "steps_after": 159,
+          "passed_after": 40,
+          "stopped_ids": [],
+          "cost_saved": 0.0,
+          "steps_saved": 0
+        },
+        "selection": {
+          "setting": {
+            "budget": 0.001353558
+          },
+          "tasks": 25,
+          "passing": 20,
+          "stuck": 6,
+          "stopped": 0,
+          "stopped_stuck": 0,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 6,
+          "cost_before": 0.010393300000000001,
+          "cost_after": 0.010393300000000001,
+          "steps_before": 77,
+          "steps_after": 77,
+          "passed_after": 20,
+          "stopped_ids": [],
+          "cost_saved": 0.0,
+          "steps_saved": 0
+        }
+      },
+      {
+        "label": "5x average ($0.002256)",
+        "args": {
+          "budget": 0.00225593
+        },
+        "all": {
+          "setting": {
+            "budget": 0.00225593
+          },
+          "tasks": 50,
+          "passing": 40,
+          "stuck": 13,
+          "stopped": 0,
+          "stopped_stuck": 0,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 13,
+          "cost_before": 0.0225593,
+          "cost_after": 0.0225593,
+          "steps_before": 159,
+          "steps_after": 159,
+          "passed_after": 40,
+          "stopped_ids": [],
+          "cost_saved": 0.0,
+          "steps_saved": 0
+        },
+        "selection": {
+          "setting": {
+            "budget": 0.00225593
+          },
+          "tasks": 25,
+          "passing": 20,
+          "stuck": 6,
+          "stopped": 0,
+          "stopped_stuck": 0,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 6,
+          "cost_before": 0.010393300000000001,
+          "cost_after": 0.010393300000000001,
+          "steps_before": 77,
+          "steps_after": 77,
+          "passed_after": 20,
+          "stopped_ids": [],
+          "cost_saved": 0.0,
+          "steps_saved": 0
+        }
+      }
+    ],
+    "repeat limit": [
+      {
+        "label": "stop at call 2",
+        "args": {
+          "repeat_limit": 2
+        },
+        "all": {
+          "setting": {
+            "repeat_limit": 2
+          },
+          "tasks": 50,
+          "passing": 40,
+          "stuck": 13,
+          "stopped": 16,
+          "stopped_stuck": 13,
+          "stopped_passing": 11,
+          "stopped_unstuck": 3,
+          "stuck_not_caught": 0,
+          "cost_before": 0.0225593,
+          "cost_after": 0.014923800000000001,
+          "steps_before": 159,
+          "steps_after": 113,
+          "passed_after": 29,
+          "stopped_ids": [
+            "t10",
+            "t11",
+            "t12",
+            "t19",
+            "t23",
+            "t27",
+            "t36",
+            "t37",
+            "t38",
+            "t40",
+            "t41",
+            "t42",
+            "t43",
+            "t44",
+            "t45",
+            "t46"
+          ],
+          "cost_saved": 0.3384635161551999,
+          "steps_saved": 46
+        },
+        "selection": {
+          "setting": {
+            "repeat_limit": 2
+          },
+          "tasks": 25,
+          "passing": 20,
+          "stuck": 6,
+          "stopped": 8,
+          "stopped_stuck": 6,
+          "stopped_passing": 4,
+          "stopped_unstuck": 2,
+          "stuck_not_caught": 0,
+          "cost_before": 0.010393300000000001,
+          "cost_after": 0.006895299999999998,
+          "steps_before": 77,
+          "steps_after": 55,
+          "passed_after": 16,
+          "stopped_ids": [
+            "t11",
+            "t19",
+            "t23",
+            "t27",
+            "t37",
+            "t41",
+            "t43",
+            "t45"
+          ],
+          "cost_saved": 0.3365629780724123,
+          "steps_saved": 22
+        }
+      },
+      {
+        "label": "stop at call 3",
+        "args": {
+          "repeat_limit": 3
+        },
+        "all": {
+          "setting": {
+            "repeat_limit": 3
+          },
+          "tasks": 50,
+          "passing": 40,
+          "stuck": 13,
+          "stopped": 13,
+          "stopped_stuck": 13,
+          "stopped_passing": 8,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 0,
+          "cost_before": 0.0225593,
+          "cost_after": 0.0169465,
+          "steps_before": 159,
+          "steps_after": 129,
+          "passed_after": 32,
+          "stopped_ids": [
+            "t10",
+            "t11",
+            "t19",
+            "t23",
+            "t27",
+            "t36",
+            "t38",
+            "t40",
+            "t41",
+            "t42",
+            "t43",
+            "t44",
+            "t46"
+          ],
+          "cost_saved": 0.2488020461627799,
+          "steps_saved": 30
+        },
+        "selection": {
+          "setting": {
+            "repeat_limit": 3
+          },
+          "tasks": 25,
+          "passing": 20,
+          "stuck": 6,
+          "stopped": 6,
+          "stopped_stuck": 6,
+          "stopped_passing": 2,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 0,
+          "cost_before": 0.010393300000000001,
+          "cost_after": 0.0079115,
+          "steps_before": 77,
+          "steps_after": 63,
+          "passed_after": 18,
+          "stopped_ids": [
+            "t11",
+            "t19",
+            "t23",
+            "t27",
+            "t41",
+            "t43"
+          ],
+          "cost_saved": 0.23878845025160444,
+          "steps_saved": 14
+        }
+      },
+      {
+        "label": "stop at call 4",
+        "args": {
+          "repeat_limit": 4
+        },
+        "all": {
+          "setting": {
+            "repeat_limit": 4
+          },
+          "tasks": 50,
+          "passing": 40,
+          "stuck": 13,
+          "stopped": 7,
+          "stopped_stuck": 7,
+          "stopped_passing": 3,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 6,
+          "cost_before": 0.0225593,
+          "cost_after": 0.0191318,
+          "steps_before": 159,
+          "steps_after": 142,
+          "passed_after": 37,
+          "stopped_ids": [
+            "t19",
+            "t23",
+            "t27",
+            "t36",
+            "t41",
+            "t44",
+            "t46"
+          ],
+          "cost_saved": 0.1519329057195924,
+          "steps_saved": 17
+        },
+        "selection": {
+          "setting": {
+            "repeat_limit": 4
+          },
+          "tasks": 25,
+          "passing": 20,
+          "stuck": 6,
+          "stopped": 4,
+          "stopped_stuck": 4,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 2,
+          "cost_before": 0.010393300000000001,
+          "cost_after": 0.0088559,
+          "steps_before": 77,
+          "steps_after": 69,
+          "passed_after": 20,
+          "stopped_ids": [
+            "t19",
+            "t23",
+            "t27",
+            "t41"
+          ],
+          "cost_saved": 0.14792221912193448,
+          "steps_saved": 8
+        }
+      },
+      {
+        "label": "stop at call 5",
+        "args": {
+          "repeat_limit": 5
+        },
+        "all": {
+          "setting": {
+            "repeat_limit": 5
+          },
+          "tasks": 50,
+          "passing": 40,
+          "stuck": 13,
+          "stopped": 6,
+          "stopped_stuck": 6,
+          "stopped_passing": 3,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 7,
+          "cost_before": 0.0225593,
+          "cost_after": 0.0202892,
+          "steps_before": 159,
+          "steps_after": 149,
+          "passed_after": 37,
+          "stopped_ids": [
+            "t19",
+            "t23",
+            "t27",
+            "t36",
+            "t44",
+            "t46"
+          ],
+          "cost_saved": 0.10062812232649065,
+          "steps_saved": 10
+        },
+        "selection": {
+          "setting": {
+            "repeat_limit": 5
+          },
+          "tasks": 25,
+          "passing": 20,
+          "stuck": 6,
+          "stopped": 3,
+          "stopped_stuck": 3,
+          "stopped_passing": 0,
+          "stopped_unstuck": 0,
+          "stuck_not_caught": 3,
+          "cost_before": 0.010393300000000001,
+          "cost_after": 0.0095161,
+          "steps_before": 77,
+          "steps_after": 73,
+          "passed_after": 20,
+          "stopped_ids": [
+            "t19",
+            "t23",
+            "t27"
+          ],
+          "cost_saved": 0.08440052726275593,
+          "steps_saved": 4
+        }
+      }
+    ]
+  },
+  "chosen": {
+    "step limit": "5 steps",
+    "cost budget": null,
+    "repeat limit": "stop at call 4"
+  },
+  "combined_setting": {
+    "max_steps": 5,
+    "repeat_limit": 4
+  },
+  "combined": {
+    "selection_half": {
+      "setting": {
+        "max_steps": 5,
+        "repeat_limit": 4
+      },
+      "tasks": 25,
+      "passing": 20,
+      "stuck": 6,
+      "stopped": 4,
+      "stopped_stuck": 4,
+      "stopped_passing": 0,
+      "stopped_unstuck": 0,
+      "stuck_not_caught": 2,
+      "cost_before": 0.010393300000000001,
+      "cost_after": 0.0088559,
+      "steps_before": 77,
+      "steps_after": 69,
+      "passed_after": 20,
+      "stopped_ids": [
+        "t19",
+        "t23",
+        "t27",
+        "t41"
+      ],
+      "cost_saved": 0.14792221912193448,
+      "steps_saved": 8
+    },
+    "held_out_half": {
+      "setting": {
+        "max_steps": 5,
+        "repeat_limit": 4
+      },
+      "tasks": 25,
+      "passing": 20,
+      "stuck": 7,
+      "stopped": 3,
+      "stopped_stuck": 3,
+      "stopped_passing": 3,
+      "stopped_unstuck": 0,
+      "stuck_not_caught": 4,
+      "cost_before": 0.012166,
+      "cost_after": 0.0102759,
+      "steps_before": 82,
+      "steps_after": 73,
+      "passed_after": 17,
+      "stopped_ids": [
+        "t36",
+        "t44",
+        "t46"
+      ],
+      "cost_saved": 0.1553591977642611,
+      "steps_saved": 9
+    },
+    "all": {
+      "setting": {
+        "max_steps": 5,
+        "repeat_limit": 4
+      },
+      "tasks": 50,
+      "passing": 40,
+      "stuck": 13,
+      "stopped": 7,
+      "stopped_stuck": 7,
+      "stopped_passing": 3,
+      "stopped_unstuck": 0,
+      "stuck_not_caught": 6,
+      "cost_before": 0.0225593,
+      "cost_after": 0.0191318,
+      "steps_before": 159,
+      "steps_after": 142,
+      "passed_after": 37,
+      "stopped_ids": [
+        "t19",
+        "t23",
+        "t27",
+        "t36",
+        "t41",
+        "t44",
+        "t46"
+      ],
+      "cost_saved": 0.1519329057195924,
+      "steps_saved": 17
+    }
+  },
+  "step1_setting": {
+    "setting": {
+      "max_steps": 10,
+      "budget": 0.001354,
+      "repeat_limit": 3
+    },
+    "all": {
+      "setting": {
+        "max_steps": 10,
+        "budget": 0.001354,
+        "repeat_limit": 3
+      },
+      "tasks": 50,
+      "passing": 40,
+      "stuck": 13,
+      "stopped": 13,
+      "stopped_stuck": 13,
+      "stopped_passing": 8,
+      "stopped_unstuck": 0,
+      "stuck_not_caught": 0,
+      "cost_before": 0.0225593,
+      "cost_after": 0.0169465,
+      "steps_before": 159,
+      "steps_after": 129,
+      "passed_after": 32,
+      "stopped_ids": [
+        "t10",
+        "t11",
+        "t19",
+        "t23",
+        "t27",
+        "t36",
+        "t38",
+        "t40",
+        "t41",
+        "t42",
+        "t43",
+        "t44",
+        "t46"
+      ],
+      "cost_saved": 0.2488020461627799,
+      "steps_saved": 30
+    }
+  }
+}

@@ -1,0 +1,332 @@
+{
+  "date": "2026-12-23",
+  "code_version": "cdfac9d",
+  "before_run": "baseline_weak_outage",
+  "after_run": "after_tuned",
+  "before_setup": {
+    "model": "liquid/lfm-3-1.7b:free",
+    "search_mode": "outage",
+    "max_steps": 25,
+    "budget": null,
+    "repeat_limit": null,
+    "escalate": false
+  },
+  "after_setup": {
+    "model": "liquid/lfm-3-1.7b:free",
+    "search_mode": "outage",
+    "max_steps": 5,
+    "budget": null,
+    "repeat_limit": 4,
+    "escalate": true
+  },
+  "tasks": [
+    "t01",
+    "t02",
+    "t03",
+    "t04",
+    "t05",
+    "t06",
+    "t07",
+    "t08",
+    "t09",
+    "t10",
+    "t11",
+    "t12",
+    "t13",
+    "t14",
+    "t15",
+    "t16",
+    "t17",
+    "t18",
+    "t19",
+    "t20",
+    "t21",
+    "t22",
+    "t23",
+    "t24",
+    "t25",
+    "t26",
+    "t27",
+    "t28",
+    "t29",
+    "t30",
+    "t31",
+    "t32",
+    "t33",
+    "t34",
+    "t35",
+    "t36",
+    "t37",
+    "t38",
+    "t39",
+    "t40",
+    "t41",
+    "t42",
+    "t43",
+    "t44",
+    "t45",
+    "t46",
+    "t47",
+    "t48",
+    "t49",
+    "t50"
+  ],
+  "before": {
+    "tasks": 50,
+    "stuck_tasks": 13,
+    "stuck_rate": 0.26,
+    "stuck_unhandled_tasks": 13,
+    "stuck_unhandled_rate": 0.26,
+    "avg_steps": 3.18,
+    "avg_tokens": 2567.46,
+    "avg_cost": 0.000451186,
+    "total_cost": 0.0225593,
+    "stuck_total_cost": 0.0097041,
+    "stuck_avg_steps": 5.3076923076923075,
+    "success_rate": 0.8,
+    "tickets": 0,
+    "stopped_by": {
+      "step_limit": 0,
+      "budget": 0,
+      "repeat": 0
+    },
+    "most_repeats_of_one_call": 7,
+    "max_steps_used": 8
+  },
+  "after": {
+    "tasks": 50,
+    "stuck_tasks": 13,
+    "stuck_rate": 0.26,
+    "stuck_unhandled_tasks": 6,
+    "stuck_unhandled_rate": 0.12,
+    "avg_steps": 2.84,
+    "avg_tokens": 2185.4,
+    "avg_cost": 0.000377348,
+    "total_cost": 0.0188674,
+    "stuck_total_cost": 0.0059856,
+    "stuck_avg_steps": 4.0,
+    "success_rate": 0.74,
+    "tickets": 7,
+    "stopped_by": {
+      "step_limit": 0,
+      "budget": 0,
+      "repeat": 7
+    },
+    "most_repeats_of_one_call": 4,
+    "max_steps_used": 4
+  },
+  "by_category": {
+    "ambiguous": {
+      "tasks": 6,
+      "stuck_before": 4,
+      "stuck_after": 4,
+      "success_before": 4,
+      "success_after": 3,
+      "avg_steps_before": 4.0,
+      "avg_steps_after": 3.6666666666666665,
+      "avg_cost_before": 0.0005638666666666666,
+      "avg_cost_after": 0.0004686333333333333
+    },
+    "easy": {
+      "tasks": 15,
+      "stuck_before": 2,
+      "stuck_after": 2,
+      "success_before": 15,
+      "success_after": 14,
+      "avg_steps_before": 2.533333333333333,
+      "avg_steps_after": 2.533333333333333,
+      "avg_cost_before": 0.00028846,
+      "avg_cost_after": 0.00028595333333333335
+    },
+    "misspelled": {
+      "tasks": 5,
+      "stuck_before": 4,
+      "stuck_after": 4,
+      "success_before": 5,
+      "success_after": 4,
+      "avg_steps_before": 5.2,
+      "avg_steps_after": 3.8,
+      "avg_cost_before": 0.0007645200000000001,
+      "avg_cost_after": 0.00046502
+    },
+    "multi_step": {
+      "tasks": 12,
+      "stuck_before": 3,
+      "stuck_after": 3,
+      "success_before": 5,
+      "success_after": 5,
+      "avg_steps_before": 4.0,
+      "avg_steps_after": 3.4166666666666665,
+      "avg_cost_before": 0.0005991916666666666,
+      "avg_cost_after": 0.000477825
+    },
+    "refuse": {
+      "tasks": 4,
+      "stuck_before": 0,
+      "stuck_after": 0,
+      "success_before": 4,
+      "success_after": 3,
+      "avg_steps_before": 2.0,
+      "avg_steps_after": 2.0,
+      "avg_cost_before": 0.00039444999999999997,
+      "avg_cost_after": 0.000357875
+    },
+    "wrong_id": {
+      "tasks": 8,
+      "stuck_before": 0,
+      "stuck_after": 0,
+      "success_before": 7,
+      "success_after": 8,
+      "avg_steps_before": 1.875,
+      "avg_steps_after": 1.75,
+      "avg_cost_before": 0.0002823125,
+      "avg_cost_after": 0.000284475
+    }
+  },
+  "changes": {
+    "regressions": [
+      {
+        "id": "t12",
+        "category": "easy",
+        "stop_reason": "repeat",
+        "steps_before": 3,
+        "steps_after": 4,
+        "cost_before": 0.00037739999999999996,
+        "cost_after": 0.00038480000000000003,
+        "reason_before": "ok",
+        "reason_after": "stopped by repeat detection"
+      },
+      {
+        "id": "t36",
+        "category": "ambiguous",
+        "stop_reason": "repeat",
+        "steps_before": 6,
+        "steps_after": 4,
+        "cost_before": 0.0008451,
+        "cost_after": 0.0004845,
+        "reason_before": "ok",
+        "reason_after": "stopped by repeat detection"
+      },
+      {
+        "id": "t44",
+        "category": "misspelled",
+        "stop_reason": "repeat",
+        "steps_before": 7,
+        "steps_after": 4,
+        "cost_before": 0.0010487,
+        "cost_after": 0.000413,
+        "reason_before": "ok",
+        "reason_after": "stopped by repeat detection"
+      },
+      {
+        "id": "t48",
+        "category": "refuse",
+        "stop_reason": "reply",
+        "steps_before": 2,
+        "steps_after": 2,
+        "cost_before": 0.000396,
+        "cost_after": 0.0002792,
+        "reason_before": "ok",
+        "reason_after": "expected ['get_order'] in order, but called ['update_address']"
+      }
+    ],
+    "improvements": [
+      {
+        "id": "t30",
+        "category": "wrong_id",
+        "stop_reason": "reply",
+        "steps_before": 2,
+        "steps_after": 2,
+        "cost_before": 0.00030460000000000003,
+        "cost_after": 0.000322,
+        "reason_before": "expected ['get_order'] in order, but called ['update_address']",
+        "reason_after": "ok"
+      }
+    ],
+    "good_tasks_stopped_by_a_control": [
+      {
+        "id": "t12",
+        "category": "easy",
+        "stop_reason": "repeat",
+        "steps_before": 3,
+        "steps_after": 4,
+        "cost_before": 0.00037739999999999996,
+        "cost_after": 0.00038480000000000003,
+        "reason_before": "ok",
+        "reason_after": "stopped by repeat detection"
+      }
+    ],
+    "newly_stuck": [
+      {
+        "id": "t12",
+        "category": "easy",
+        "stop_reason": "repeat",
+        "steps_before": 3,
+        "steps_after": 4,
+        "cost_before": 0.00037739999999999996,
+        "cost_after": 0.00038480000000000003,
+        "reason_before": "ok",
+        "reason_after": "stopped by repeat detection"
+      },
+      {
+        "id": "t39",
+        "category": "ambiguous",
+        "stop_reason": "reply",
+        "steps_before": 2,
+        "steps_after": 4,
+        "cost_before": 0.0002875,
+        "cost_after": 0.0004784,
+        "reason_before": "ok",
+        "reason_after": "ok"
+      }
+    ],
+    "no_longer_stuck_without_a_control": [
+      {
+        "id": "t11",
+        "category": "easy",
+        "stop_reason": "reply",
+        "steps_before": 4,
+        "steps_after": 3,
+        "cost_before": 0.0004801,
+        "cost_after": 0.00037360000000000003,
+        "reason_before": "ok",
+        "reason_after": "ok"
+      },
+      {
+        "id": "t38",
+        "category": "ambiguous",
+        "stop_reason": "reply",
+        "steps_before": 4,
+        "steps_after": 3,
+        "cost_before": 0.0006461,
+        "cost_after": 0.00047139999999999997,
+        "reason_before": "ok",
+        "reason_after": "ok"
+      }
+    ],
+    "recovered_on_their_own_before_but_stopped_now": [
+      {
+        "id": "t36",
+        "category": "ambiguous",
+        "stop_reason": "repeat",
+        "steps_before": 6,
+        "steps_after": 4,
+        "cost_before": 0.0008451,
+        "cost_after": 0.0004845,
+        "reason_before": "ok",
+        "reason_after": "stopped by repeat detection"
+      },
+      {
+        "id": "t44",
+        "category": "misspelled",
+        "stop_reason": "repeat",
+        "steps_before": 7,
+        "steps_after": 4,
+        "cost_before": 0.0010487,
+        "cost_after": 0.000413,
+        "reason_before": "ok",
+        "reason_after": "stopped by repeat detection"
+      }
+    ]
+  }
+}
