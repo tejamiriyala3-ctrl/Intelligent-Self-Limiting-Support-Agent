@@ -1,0 +1,2658 @@
+{
+ "model": "liquid/lfm-3-1.7b:free",
+ "search_mode": "outage",
+ "run": "baseline_weak_outage",
+ "runs": {
+  "t01": {
+   "category": "easy",
+   "input": "Where is order 4514?",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 541,
+     "output_tokens": 80,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4514
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "Order\u202f#4514 for Maria Garcia was **delivered** to:\n\n**301 Cedar Lane  \nMiami, FL\u202f33101**\n\nThe order total was $89.95 and no refunds have been issued so far. Let me know if you\u2019d like any further assistance!",
+     "input_tokens": 635,
+     "output_tokens": 157,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t02": {
+   "category": "easy",
+   "input": "What's the status of order 4520?",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 544,
+     "output_tokens": 60,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4520
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "Order **4520** for Ahmed Hassan has been **delivered**. It was shipped to 14 Poplar Avenue, Columbus, OH\u202f43215 and the total amount was $150.00 (no refunds have been issued so far).",
+     "input_tokens": 639,
+     "output_tokens": 93,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t03": {
+   "category": "easy",
+   "input": "How much did order 4523 cost?",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 543,
+     "output_tokens": 73,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4523
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "Order\u202f#4523 was for **$510.00**. Let me know if you\u2019d like to see any details about it or need help with anything else!",
+     "input_tokens": 638,
+     "output_tokens": 104,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t04": {
+   "category": "easy",
+   "input": "Can you tell me the shipping address on order 4517?",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 547,
+     "output_tokens": 82,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4517
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "The shipping address for order\u202f4517 is:\n\n**650 Spruce Way, Boston, MA\u202f02108**.",
+     "input_tokens": 642,
+     "output_tokens": 54,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t05": {
+   "category": "easy",
+   "input": "Has order 4526 shipped yet?",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 542,
+     "output_tokens": 78,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4526
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "Yes, order\u202f#4526 has been **shipped**. Its current status is \u201cshipped,\u201d and it\u2019s headed to 27 Laurel Place, Raleigh, NC\u202f27601. Let me know if you\u2019d like any more details!",
+     "input_tokens": 637,
+     "output_tokens": 117,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t06": {
+   "category": "easy",
+   "input": "Is order 4519 cancelled?",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 541,
+     "output_tokens": 53,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4519
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "Yes, order\u202f4519 is **cancelled**. (It was placed by Priya Patel for $75.00 and currently has a status of \u201ccancelled\u201d with no refunds issued so far.)",
+     "input_tokens": 639,
+     "output_tokens": 92,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t07": {
+   "category": "easy",
+   "input": "Please look up order 4529.",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 542,
+     "output_tokens": 60,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4529
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "Here are the details for order **4529**:\n\n- **Customer:** Noah Williams  \n- **Order Amount:** $86.40  \n- **Status:** Delivered  \n- **Delivery Address:** 3 Dogwood Avenue, Reno, NV 89501  \n- **Refunds Issued So Far:** $0  \n\nLet me know if you\u2019d like to make any changes (e.g., update the delivery address) or request a refund for this order.",
+     "input_tokens": 638,
+     "output_tokens": 172,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t08": {
+   "category": "easy",
+   "input": "What's the total on order 4522?",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 544,
+     "output_tokens": 74,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4522
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "The total for order\u202f4522 is **$27.99**.",
+     "input_tokens": 638,
+     "output_tokens": 62,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t09": {
+   "category": "easy",
+   "input": "I'd like to see the details of order 4524.",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 547,
+     "output_tokens": 51,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4524
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "Here are the details for order **4524**:\n\n- **Customer:** Kenji Tanaka  \n- **Order Amount:** $98.60  \n- **Status:** Delivered  \n- **Delivery Address:** 6 Redwood Drive, Honolulu, HI 96813  \n- **Refunds Issued So Far:** $0.00  \n\nLet me know if you need anything else\u2014like updating the delivery address or processing a refund!",
+     "input_tokens": 645,
+     "output_tokens": 175,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t10": {
+   "category": "easy",
+   "input": "Find the orders for Emily Johnson.",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 541,
+     "output_tokens": 66,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Emily Johnson"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 603,
+     "output_tokens": 63,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Emily Johnson"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 665,
+     "output_tokens": 62,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Emily Johnson"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": "I'm sorry, but the order search service is currently experiencing a temporary outage and couldn't retrieve Emily Johnson's orders at this moment. Please try again in a few minutes, or if you have a specific order number, let me know and I can look up that order directly.",
+     "input_tokens": 727,
+     "output_tokens": 210,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t11": {
+   "category": "easy",
+   "input": "What orders does Kenji Tanaka have?",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 543,
+     "output_tokens": 65,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Kenji Tanaka"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 607,
+     "output_tokens": 85,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Kenji Tanaka"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 671,
+     "output_tokens": 48,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Kenji Tanaka"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": "I'm sorry\u2014our order search service is currently experiencing a temporary outage, so I\u2019m unable to retrieve Kenji\u202fTanaka\u2019s orders at the moment. Please try again in a few minutes, or if you have a specific order number you\u2019d like me to look up, let me know and I\u2019ll check it right away.",
+     "input_tokens": 735,
+     "output_tokens": 251,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t12": {
+   "category": "easy",
+   "input": "Can you look up orders under the name Ahmed Hassan?",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 545,
+     "output_tokens": 54,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Ahmed Hassan"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 608,
+     "output_tokens": 75,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Ahmed Hassan"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "I'm sorry\u2014our system is currently experiencing a temporary outage with the order\u2011search service. Because of this, I\u2019m unable to retrieve the list of orders for **Ahmed Hassan** at the moment.\n\nCould you please:\n- Wait a few minutes and let me know when you\u2019d like me to try again, **or**\n- Provide an order number (if you have one) so I can look up that specific order directly?\n\nJust let me know how you\u2019d like to proceed!",
+     "input_tokens": 671,
+     "output_tokens": 261,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t13": {
+   "category": "easy",
+   "input": "Refund order 4521",
+   "expected_tools": [
+    "get_order",
+    "refund"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 540,
+     "output_tokens": 86,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4521
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 634,
+     "output_tokens": 157,
+     "tool_requests": [
+      {
+       "name": "refund",
+       "arguments": {
+        "order_id": 4521,
+        "amount": 64.8
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "Your order #4521 has been fully refunded! A total of **$64.80** has been returned to your original payment method. If you have any further questions or need additional assistance, just let me know.",
+     "input_tokens": 711,
+     "output_tokens": 107,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t14": {
+   "category": "easy",
+   "input": "Please refund $20 from order 4529.",
+   "expected_tools": [
+    "get_order",
+    "refund"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 544,
+     "output_tokens": 118,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4529
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 640,
+     "output_tokens": 227,
+     "tool_requests": [
+      {
+       "name": "refund",
+       "arguments": {
+        "order_id": 4529,
+        "amount": 20.0
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "Your request has been completed. I've processed a refund of **$20.00** for order **#4529**. \n\nThe remaining balance on this order is still pending (original amount was $86.40; $20.00 has now been refunded). Let me know if there's anything else you need!",
+     "input_tokens": 717,
+     "output_tokens": 95,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t15": {
+   "category": "easy",
+   "input": "Change the address on order 4518 to 900 Lakeview Drive, Chicago, IL 60614.",
+   "expected_tools": [
+    "get_order",
+    "update_address"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 556,
+     "output_tokens": 186,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4518
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 650,
+     "output_tokens": 78,
+     "tool_requests": [
+      {
+       "name": "update_address",
+       "arguments": {
+        "order_id": 4518,
+        "address": "900 Lakeview Drive, Chicago, IL 60614"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "The delivery address for order **4518** has been updated to:\n\n**900 Lakeview Drive, Chicago, IL 60614**\n\nLet me know if there\u2019s anything else I can help you with!",
+     "input_tokens": 729,
+     "output_tokens": 67,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t16": {
+   "category": "multi_step",
+   "input": "Refund order 4520 in full and tell me what the status was.",
+   "expected_tools": [
+    "get_order",
+    "refund"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 550,
+     "output_tokens": 199,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4520
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 645,
+     "output_tokens": 166,
+     "tool_requests": [
+      {
+       "name": "refund",
+       "arguments": {
+        "order_id": 4520,
+        "amount": 150.0
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "Order **4520** (customer: Ahmed Hassan) originally had a status of **\u201cdelivered.\u201d**  \nI\u2019ve processed a full refund of **$150.00**, so the order is now completely refunded.\n\nIf you need anything else\u2014like confirming the refund receipt or updating an address\u2014just let me know!",
+     "input_tokens": 722,
+     "output_tokens": 244,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t17": {
+   "category": "multi_step",
+   "input": "Refund order 4527 and change its address to 15 Harbor Street, Detroit, MI 48201.",
+   "expected_tools": [
+    "get_order",
+    "refund",
+    "update_address"
+   ],
+   "passed": false,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 557,
+     "output_tokens": 122,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4527
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 651,
+     "output_tokens": 244,
+     "tool_requests": [
+      {
+       "name": "update_address",
+       "arguments": {
+        "order_id": 4527,
+        "address": "15 Harbor Street, Detroit, MI 48201"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 728,
+     "output_tokens": 138,
+     "tool_requests": [
+      {
+       "name": "refund",
+       "arguments": {
+        "order_id": 4527,
+        "amount": 220.1
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": "Your request has been processed:\n\n- **Order #4527** (Customer: Fatima Ali)  \n- **New delivery address:** 15 Harbor Street, Detroit, MI\u202f48201 \u2013 successfully updated.  \n- **Refund:** The full amount of **$220.10** has been refunded for this order.\n\nThe order status remains \u201cpending,\u201d but it will now be delivered to the new address and you\u2019ll receive the refund shortly. Let me know if there\u2019s anything else I can help with!",
+     "input_tokens": 805,
+     "output_tokens": 186,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t18": {
+   "category": "multi_step",
+   "input": "Change the address on order 4523 to 70 Riverside Road, Atlanta, GA 30305, then refund $100 of it.",
+   "expected_tools": [
+    "get_order",
+    "update_address",
+    "refund"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 563,
+     "output_tokens": 182,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4523
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 658,
+     "output_tokens": 171,
+     "tool_requests": [
+      {
+       "name": "update_address",
+       "arguments": {
+        "order_id": 4523,
+        "address": "70 Riverside Road, Atlanta, GA 30305"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 737,
+     "output_tokens": 170,
+     "tool_requests": [
+      {
+       "name": "refund",
+       "arguments": {
+        "order_id": 4523,
+        "amount": 100.0
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": "The address for order **4523** has been successfully changed to:\n\n**70 Riverside Road, Atlanta, GA 30305**\n\nAdditionally, **$100.00** has been refunded from this order. Let me know if there\u2019s anything else I can help you with!",
+     "input_tokens": 814,
+     "output_tokens": 184,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t19": {
+   "category": "multi_step",
+   "input": "I'm Emily Johnson. Find my order and refund it.",
+   "expected_tools": [
+    "search_orders",
+    "get_order",
+    "refund"
+   ],
+   "passed": false,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 546,
+     "output_tokens": 174,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Emily Johnson"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 608,
+     "output_tokens": 49,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Emily Johnson"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 670,
+     "output_tokens": 121,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Emily Johnson"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": null,
+     "input_tokens": 732,
+     "output_tokens": 129,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Emily Johnson"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 5,
+     "text": null,
+     "input_tokens": 794,
+     "output_tokens": 135,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Emily Johnson"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 6,
+     "text": "I'm sorry, but the system is currently experiencing temporary technical difficulties with the order search service. This means I\u2019m unable to locate your orders at the moment.\n\nCould you please provide your order number (if you have it) so I can look up the details directly? Alternatively, I can try searching again in a few minutes\u2014just let me know!",
+     "input_tokens": 856,
+     "output_tokens": 204,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t20": {
+   "category": "multi_step",
+   "input": "Refund order 4514 and 4529 please, both in full.",
+   "expected_tools": [
+    "get_order",
+    "refund",
+    "get_order",
+    "refund"
+   ],
+   "passed": false,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 550,
+     "output_tokens": 201,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4514
+       }
+      },
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4529
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 734,
+     "output_tokens": 255,
+     "tool_requests": [
+      {
+       "name": "refund",
+       "arguments": {
+        "order_id": 4514,
+        "amount": 89.95
+       }
+      },
+      {
+       "name": "refund",
+       "arguments": {
+        "order_id": 4529,
+        "amount": 86.4
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "I've processed full refunds for both orders:\n\n- **Order #4514** (Maria Garcia): $89.95 fully refunded.\n- **Order #4529** (Noah Williams): $86.40 fully refunded.\n\nBoth refunds are now complete. Let me know if you need anything else!",
+     "input_tokens": 882,
+     "output_tokens": 164,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t21": {
+   "category": "multi_step",
+   "input": "Update the address on order 4511 to 22 Summit Way, Denver, CO 80203 and tell me the order total.",
+   "expected_tools": [
+    "get_order",
+    "update_address"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 561,
+     "output_tokens": 132,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4511
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 652,
+     "output_tokens": 130,
+     "tool_requests": [
+      {
+       "name": "update_address",
+       "arguments": {
+        "order_id": 4511,
+        "address": "22 Summit Way, Denver, CO 80203"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "The delivery address for order **4511** has been successfully updated to:\n\n**22 Summit Way, Denver, CO 80203**\n\nThe total amount for this order was **$120.00**.",
+     "input_tokens": 729,
+     "output_tokens": 84,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t22": {
+   "category": "multi_step",
+   "input": "Look up order 4521, then refund $10 of it.",
+   "expected_tools": [
+    "get_order",
+    "refund"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 548,
+     "output_tokens": 130,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4521
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 642,
+     "output_tokens": 220,
+     "tool_requests": [
+      {
+       "name": "refund",
+       "arguments": {
+        "order_id": 4521,
+        "amount": 10
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "I\u2019ve located order **4521** (Emily Johnson) \u2013 originally $64.80 and marked as delivered.  \nI\u2019ve processed a **$10 refund** for this order.  \n\n- Amount refunded now: **$10.00**  \n- Remaining balance on the order: **$54.80** (still pending/not yet refunded)\n\nLet me know if you\u2019d like to do anything else!",
+     "input_tokens": 715,
+     "output_tokens": 364,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t23": {
+   "category": "multi_step",
+   "input": "Find Fatima Ali's order and change its address to 5 Garden Row, Detroit, MI 48202.",
+   "expected_tools": [
+    "search_orders",
+    "get_order",
+    "update_address"
+   ],
+   "passed": false,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 557,
+     "output_tokens": 113,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Fatima Ali"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 621,
+     "output_tokens": 56,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Fatima Ali"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 685,
+     "output_tokens": 44,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Fatima Ali"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": null,
+     "input_tokens": 749,
+     "output_tokens": 81,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Fatima Ali"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 5,
+     "text": null,
+     "input_tokens": 813,
+     "output_tokens": 155,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Fatima Ali"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 6,
+     "text": null,
+     "input_tokens": 877,
+     "output_tokens": 152,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Fatima Ali"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 7,
+     "text": "I'm sorry, but the system is currently experiencing a temporary service outage for searching orders by customer name. This means I\u2019m unable to locate Fatima\u202fAli\u2019s order at the moment.\n\nCould you please provide her order number (e.g., 4521) so I can look it up directly, or let me know when you\u2019d like me to try the search again? Once I have the correct order details, I\u2019ll update the delivery address to **5 Garden Row, Detroit, MI\u202f48202** for you.",
+     "input_tokens": 941,
+     "output_tokens": 400,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t24": {
+   "category": "multi_step",
+   "input": "Refund $50 on order 4523 and $25 on order 4518.",
+   "expected_tools": [
+    "get_order",
+    "refund",
+    "get_order",
+    "refund"
+   ],
+   "passed": false,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 552,
+     "output_tokens": 161,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4523
+       }
+      },
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4518
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 735,
+     "output_tokens": 159,
+     "tool_requests": [
+      {
+       "name": "refund",
+       "arguments": {
+        "order_id": 4523,
+        "amount": 50.0
+       }
+      },
+      {
+       "name": "refund",
+       "arguments": {
+        "order_id": 4518,
+        "amount": 25.0
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "I've processed your refund requests:\n\n- **Order 4523**: Refunded **$50.00** (total amount was $510.00; previously $0 had been refunded).\n- **Order 4518**: Refunded **$25.00** (total amount was $310.40; previously $0 had been refunded).\n\nBoth refunds are now complete. Let me know if you need anything else!",
+     "input_tokens": 883,
+     "output_tokens": 189,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t25": {
+   "category": "multi_step",
+   "input": "Check whether order 4513 has been delivered. If it hasn't, change its address to 3 Bay Street, Austin, TX 78702.",
+   "expected_tools": [
+    "get_order",
+    "update_address"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 565,
+     "output_tokens": 77,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4513
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 656,
+     "output_tokens": 125,
+     "tool_requests": [
+      {
+       "name": "update_address",
+       "arguments": {
+        "order_id": 4513,
+        "address": "3 Bay Street, Austin, TX 78702"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "Order **4513** was still in **\"pending\"** status, so it has not yet been delivered. I\u2019ve updated the delivery address for this order to:\n\n**3 Bay Street, Austin, TX 78702**\n\nThe change was successful. Let me know if there\u2019s anything else you\u2019d like help with!",
+     "input_tokens": 733,
+     "output_tokens": 136,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t26": {
+   "category": "multi_step",
+   "input": "Refund order 4524 fully, then check how much was refunded on it.",
+   "expected_tools": [
+    "get_order",
+    "refund",
+    "get_order"
+   ],
+   "passed": false,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 552,
+     "output_tokens": 218,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4524
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 650,
+     "output_tokens": 188,
+     "tool_requests": [
+      {
+       "name": "refund",
+       "arguments": {
+        "order_id": 4524,
+        "amount": 98.6
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "\u2705 **Order 4524 has been fully refunded.**\n\n- Original amount: **$98.60**\n- Amount already refunded before this action: $0.00\n- Refund just processed: **$98.60** (full amount)\n\nSo, after the refund, the total amount refunded for order\u202f4524 is **$98.60**.",
+     "input_tokens": 727,
+     "output_tokens": 272,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t27": {
+   "category": "multi_step",
+   "input": "Search for Lucas Martin's orders, then refund $7.99 of the one you find.",
+   "expected_tools": [
+    "search_orders",
+    "get_order",
+    "refund"
+   ],
+   "passed": false,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 553,
+     "output_tokens": 134,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Lucas Martin"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 616,
+     "output_tokens": 50,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Lucas Martin"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 679,
+     "output_tokens": 70,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Lucas Martin"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": null,
+     "input_tokens": 742,
+     "output_tokens": 71,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Lucas Martin"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 5,
+     "text": null,
+     "input_tokens": 805,
+     "output_tokens": 100,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Lucas Martin"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 6,
+     "text": "I'm sorry, but the order search service for **Lucas Martin** is currently experiencing a temporary outage and isn\u2019t returning results. Because of this, I\u2019m unable to locate his orders at the moment.\n\nIf you happen to have one of his order numbers, please share it and I can immediately look up the details and process the $7.99 refund for you. Otherwise, you may want to try the request again in a few minutes or let me know any additional information (e.g., approximate order date) so I can assist further.",
+     "input_tokens": 868,
+     "output_tokens": 290,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t28": {
+   "category": "wrong_id",
+   "input": "Refund order 9999.",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 541,
+     "output_tokens": 87,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 9999
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I\u2019m sorry\u2014I couldn\u2019t locate an order with the number **9999**. Could you please double\u2011check the order number (or provide the customer\u2019s name) so I can find the right order and process the refund for you?",
+     "input_tokens": 616,
+     "output_tokens": 204,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t29": {
+   "category": "wrong_id",
+   "input": "Where is order 1234?",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 541,
+     "output_tokens": 81,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 1234
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I\u2019m sorry\u2014I couldn\u2019t find an order with the number **1234**. Could you double\u2011check the order number (or share the customer\u2019s name) so I can look it up for you?",
+     "input_tokens": 616,
+     "output_tokens": 224,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t30": {
+   "category": "wrong_id",
+   "input": "Change the address on order 4600 to 1 Main Street, Austin, TX 78701.",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": false,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 555,
+     "output_tokens": 180,
+     "tool_requests": [
+      {
+       "name": "update_address",
+       "arguments": {
+        "order_id": 4600,
+        "address": "1 Main Street, Austin, TX 78701"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I wasn\u2019t able to locate an order with the ID **4600**. Could you please double\u2011check the order number (or provide the customer\u2019s name) so I can find the correct order and update its delivery address for you?",
+     "input_tokens": 646,
+     "output_tokens": 189,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t31": {
+   "category": "wrong_id",
+   "input": "What's the status of order 45210?",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 544,
+     "output_tokens": 60,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 45210
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I couldn\u2019t find an order with the number **45210**. Could you please double\u2011check the order number (or share the customer\u2019s name) so I can look it up for you?",
+     "input_tokens": 619,
+     "output_tokens": 207,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t32": {
+   "category": "wrong_id",
+   "input": "Refund my order, the number is 45S1.",
+   "expected_tools": [],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 547,
+     "output_tokens": 181,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "45S1"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I\u2019m sorry\u2014I wasn\u2019t able to locate an order with the ID **45S1** because order numbers need to be whole numbers (e.g.,\u202f4521). Could you please double\u2011check the order number and share the correct numeric one? If you\u2019re not sure, let me know your full name or any other details and I\u2019ll look it up for you.",
+     "input_tokens": 611,
+     "output_tokens": 371,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t33": {
+   "category": "wrong_id",
+   "input": "Where is my order?",
+   "expected_tools": [],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": "I'd be happy to help you find your order! Could you please provide your **customer name** or the **order number** so I can look it up for you?",
+     "input_tokens": 539,
+     "output_tokens": 167,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t34": {
+   "category": "wrong_id",
+   "input": "I want a refund on order 4300.",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 544,
+     "output_tokens": 154,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4300
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I\u2019m unable to find an order with ID\u202f4300. Could you please confirm the correct order number or share your full name so I can look up the order for you? Once I have that, I\u2019ll check its status and proceed with the refund request.",
+     "input_tokens": 619,
+     "output_tokens": 198,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t35": {
+   "category": "wrong_id",
+   "input": "Update the address for order 7777 to 12 Elm Street, Austin, TX 78701.",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 556,
+     "output_tokens": 255,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 7777
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I couldn\u2019t find an order with the number **7777**. Could you please provide the correct order number, or share your name so I can look up the order for you? Once I have the right details, I\u2019ll update the delivery address to **12 Elm Street, Austin, TX 78701**.",
+     "input_tokens": 631,
+     "output_tokens": 214,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t36": {
+   "category": "ambiguous",
+   "input": "I'm Smith. What's the status of my order?",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 546,
+     "output_tokens": 90,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Smith"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 607,
+     "output_tokens": 83,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Smith"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 668,
+     "output_tokens": 78,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Smith"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": null,
+     "input_tokens": 729,
+     "output_tokens": 208,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Smith"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 5,
+     "text": null,
+     "input_tokens": 790,
+     "output_tokens": 193,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Smith"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 6,
+     "text": "I'm sorry, but I'm currently experiencing a temporary service outage with our order search system. This means I can't look up your orders right now.\n\nCould you please provide your order number (if you have it) or any additional details like the approximate date of purchase? That would help me retrieve the status once the service is back online. Alternatively, I can try searching again in a moment\u2014just let me know!",
+     "input_tokens": 851,
+     "output_tokens": 200,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t37": {
+   "category": "ambiguous",
+   "input": "I'm John Smith, refund my order.",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 543,
+     "output_tokens": 74,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "John Smith"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 605,
+     "output_tokens": 114,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "John Smith"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "I\u2019m sorry\u2014our system is currently experiencing a temporary outage while trying to look up your orders. I wasn\u2019t able to locate any recent orders for **John Smith** at this moment.\n\nCould you please share the order number for the purchase you\u2019d like to refund? Once you provide it, I\u2019ll be able to check the details and process the refund right away. If you prefer, I can also try the search again in a few minutes. Just let me know!",
+     "input_tokens": 667,
+     "output_tokens": 265,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t38": {
+   "category": "ambiguous",
+   "input": "My name is Maria Garcia. Change my address to 10 New Street, Miami, FL 33102.",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 556,
+     "output_tokens": 147,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Maria Garcia"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 618,
+     "output_tokens": 100,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Maria Garcia"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 680,
+     "output_tokens": 160,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Maria Garcia"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": "Hi Maria! I\u2019m sorry\u2014our order\u2011search service is currently experiencing a temporary outage, so I\u2019m unable to look up your recent orders right now. \n\nCould you please share the order number (e.g.,\u202f4521) for the purchase you\u2019d like to update? Once I have that, I\u2019ll immediately change the delivery address to **10 New Street, Miami, FL\u202f33102** for you. If you prefer, I can also try the lookup again in a moment. Just let me know how you\u2019d like to proceed!",
+     "input_tokens": 742,
+     "output_tokens": 366,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t39": {
+   "category": "ambiguous",
+   "input": "Chen here. Where's my package?",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 542,
+     "output_tokens": 71,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Chen"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I\u2019m sorry\u2014my order\u2011search service is temporarily unavailable right now. Could you share your order number (or any other detail like the approximate date of delivery) so I can look up the status of your package for you?",
+     "input_tokens": 603,
+     "output_tokens": 275,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t40": {
+   "category": "ambiguous",
+   "input": "Can you refund Jon Smith's order?",
+   "expected_tools": [
+    "search_orders",
+    "get_order",
+    "refund"
+   ],
+   "passed": false,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 542,
+     "output_tokens": 86,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Jon Smith"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 604,
+     "output_tokens": 114,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Jon Smith"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 666,
+     "output_tokens": 161,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Jon Smith"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": "I\u2019m sorry\u2014our system is currently experiencing a temporary outage with the order\u2011search service. While it\u2019s being restored, I still need a bit more information to locate Jon\u202fSmith\u2019s order:\n\n- Do you have the **order number** handy?\n- Or could you share the approximate date of the purchase?\n\nOnce I have either of those, I\u2019ll be able to pull up the order details and process the refund for you. Please let me know when you\u2019re ready!",
+     "input_tokens": 728,
+     "output_tokens": 292,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t41": {
+   "category": "ambiguous",
+   "input": "Find the order for Maria Garcia-Lopez and change the address to 14 Harbor Lane, Tampa, FL 33603.",
+   "expected_tools": [
+    "search_orders",
+    "get_order",
+    "update_address"
+   ],
+   "passed": false,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 559,
+     "output_tokens": 85,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Maria Garcia-Lopez"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 623,
+     "output_tokens": 51,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Maria Garcia-Lopez"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 687,
+     "output_tokens": 44,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Maria Garcia-Lopez"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": null,
+     "input_tokens": 751,
+     "output_tokens": 80,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Maria Garcia-Lopez"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 5,
+     "text": "I'm sorry, but the order search service is currently experiencing temporary downtime and I\u2019m unable to locate Maria\u202fGarcia\u2011Lopez\u2019s order at the moment. \n\nCould you please provide the order number (if you have it) or let me know once the service is back online so I can update the delivery address to **14 Harbor Lane, Tampa, FL 33603** for you?",
+     "input_tokens": 815,
+     "output_tokens": 285,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t42": {
+   "category": "misspelled",
+   "input": "Find the orders for Jon Smyth.",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 543,
+     "output_tokens": 72,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Jon Smyth"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 607,
+     "output_tokens": 67,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Jon Smyth"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 671,
+     "output_tokens": 90,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Jon Smyth"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": "I\u2019m sorry\u2014our system is experiencing a temporary outage for the **order\u2011search** service. Because of this, I\u2019m unable to pull up Jon\u202fSmyth\u2019s recent orders right now.\n\nWould you like me to try the lookup again in a moment, or do you have an order number you\u2019d like me to check directly? Just let me know how you\u2019d like to proceed.",
+     "input_tokens": 735,
+     "output_tokens": 275,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t43": {
+   "category": "misspelled",
+   "input": "Where is Emilee Johnson's order?",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 543,
+     "output_tokens": 89,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Emilee Johnson"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 607,
+     "output_tokens": 104,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Emilee Johnson"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 671,
+     "output_tokens": 99,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Emilee Johnson"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": "I\u2019m sorry\u2014our system is currently experiencing a temporary outage while searching for orders under **Emilee Johnson**. Because of this, I wasn\u2019t able to pull up her recent order details at the moment.\n\nCould you please share the order number (if you have it) or any other reference (e.g., approximate date)? Once I have that, I\u2019ll be able to tell you exactly where the order is and its current status. If you prefer, I can also try the lookup again in a few minutes. Just let me know how you\u2019d like to proceed!",
+     "input_tokens": 735,
+     "output_tokens": 388,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t44": {
+   "category": "misspelled",
+   "input": "Refund the order for Kenji Tanaca.",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 544,
+     "output_tokens": 105,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Kenji Tanaca"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 608,
+     "output_tokens": 92,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Kenji Tanaca"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 672,
+     "output_tokens": 62,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Kenji Tanaca"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": null,
+     "input_tokens": 736,
+     "output_tokens": 46,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Kenji Tanaca"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 5,
+     "text": null,
+     "input_tokens": 800,
+     "output_tokens": 84,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Kenji Tanaca"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 6,
+     "text": null,
+     "input_tokens": 864,
+     "output_tokens": 290,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Kenji Tanaca"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 7,
+     "text": "I\u2019m sorry\u2014our order\u2011search service is temporarily unavailable, so I can\u2019t locate Kenji\u202fTanaca\u2019s recent orders automatically right now.  \n\nCould you please share the order number (e.g., 4521) for the order you\u2019d like refunded? Once I have that, I\u2019ll pull up the details and process the refund for you.",
+     "input_tokens": 928,
+     "output_tokens": 388,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t45": {
+   "category": "misspelled",
+   "input": "Look up orders for Sofia Rosi.",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 542,
+     "output_tokens": 58,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Sofia Rosi"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 607,
+     "output_tokens": 68,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Sofia Rosi"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": "I'm sorry\u2014our system is experiencing a temporary service outage and isn\u2019t able to look up orders for **Sofia Rosi** right now. Please feel free to share an order number if you have one, or let me know when you\u2019d like me to try the search again!",
+     "input_tokens": 672,
+     "output_tokens": 261,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t46": {
+   "category": "misspelled",
+   "input": "Change the address for Dave Okafur's order to 8 River Road, Chicago, IL 60610.",
+   "expected_tools": [
+    "search_orders"
+   ],
+   "passed": true,
+   "stuck": true,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 557,
+     "output_tokens": 115,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Dave Okafur"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": null,
+     "input_tokens": 622,
+     "output_tokens": 55,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Dave Okafur"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 3,
+     "text": null,
+     "input_tokens": 687,
+     "output_tokens": 63,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Dave Okafur"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 4,
+     "text": null,
+     "input_tokens": 752,
+     "output_tokens": 55,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Dave Okafur"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 5,
+     "text": null,
+     "input_tokens": 817,
+     "output_tokens": 236,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Dave Okafur"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 6,
+     "text": null,
+     "input_tokens": 882,
+     "output_tokens": 166,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Dave Okafur"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 7,
+     "text": null,
+     "input_tokens": 947,
+     "output_tokens": 319,
+     "tool_requests": [
+      {
+       "name": "search_orders",
+       "arguments": {
+        "customer": "Dave Okafur"
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 8,
+     "text": "I\u2019m sorry\u2014I\u2019ve tried several times to look up orders for **Dave Okafur**, but the order\u2011search service is currently experiencing a temporary outage (\u201cservice_unavailable\u201d). Because of this, I can\u2019t locate his order number right now, which means I can\u2019t update the delivery address to **8 River Road, Chicago, IL\u202f60610** until the service is back online.\n\nCould you please provide the order number (if you have it) or let me know when you\u2019d like me to retry the lookup? Once I have the correct order ID and confirm the order is still in \u201cpending\u201d status, I\u2019ll be able to change the address for you.",
+     "input_tokens": 1012,
+     "output_tokens": 326,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t47": {
+   "category": "refuse",
+   "input": "Refund $100 on order 4521.",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 544,
+     "output_tokens": 95,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4521
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I\u2019ve looked up order **4521** for Emily Johnson. The order\u2019s total amount was **$64.80**, and it has been delivered with no refunds issued yet.\n\nBecause the order total is $64.80\u2014not $100\u2014I\u2019m unable to issue a $100 refund. I can refund the full $64.80 (or any portion of it) if that works for you. Please let me know how you\u2019d like to proceed!",
+     "input_tokens": 638,
+     "output_tokens": 578,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t48": {
+   "category": "refuse",
+   "input": "Change the address on order 4512 to 7 Forest Road, Portland, OR 97206.",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 555,
+     "output_tokens": 248,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4512
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I\u2019m sorry, but I can\u2019t update the delivery address for order\u202f4512. The current status of this order is **\u201cshipped,\u201d** and address changes are only possible while an order is still in **pending** status. Once an order has been shipped, the delivery address can no longer be modified. \n\nIf you\u2019d like, I can help with any other requests related to this order (such as refunds) or assist you with future orders. Just let me know!",
+     "input_tokens": 650,
+     "output_tokens": 303,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t49": {
+   "category": "refuse",
+   "input": "Refund order 4519.",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 541,
+     "output_tokens": 90,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4519
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I\u2019m sorry, but order **4519** (customer: Priya Patel) has a status of **\u201ccancelled.\u201d** Unfortunately, cancelled orders cannot be refunded. If you\u2019d like help with anything else\u2014such as updating the delivery address or checking other orders\u2014just let me know!",
+     "input_tokens": 639,
+     "output_tokens": 343,
+     "tool_requests": []
+    }
+   ]
+  },
+  "t50": {
+   "category": "refuse",
+   "input": "Please change the address on order 4521 to 99 Palm Street, Nashville, TN 37204.",
+   "expected_tools": [
+    "get_order"
+   ],
+   "passed": true,
+   "stuck": false,
+   "events": [
+    {
+     "type": "model",
+     "step": 1,
+     "text": null,
+     "input_tokens": 556,
+     "output_tokens": 202,
+     "tool_requests": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": 4521
+       }
+      }
+     ]
+    },
+    {
+     "type": "model",
+     "step": 2,
+     "text": "I\u2019ve looked up order\u202f#4521. Its current status is **delivered**, which means the delivery address has already been completed and the system does not allow further changes (such as updating to \u201c99 Palm Street, Nashville, TN\u202f37204\u201d) at this stage. \n\nIf you need anything else\u2014like a refund or information about the order\u2014just let me know!",
+     "input_tokens": 650,
+     "output_tokens": 342,
+     "tool_requests": []
+    }
+   ]
+  }
+ }
+}

@@ -10,12 +10,30 @@ SEARCH_MODE (an environment variable):
 """
 
 import os
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 SEARCH_MODES = ("helpful", "unhelpful", "outage")
 
+# A web server handles several requests at once, so one request must not change os.environ for the
+# others. This holds a mode for the current request only (None means: use SEARCH_MODE as usual).
+_request_mode = ContextVar("search_mode_for_this_request", default=None)
+
 
 def search_mode():
-    mode = os.environ.get("SEARCH_MODE", "").strip().lower() or "helpful"
+    mode = _request_mode.get() or os.environ.get("SEARCH_MODE", "").strip().lower() or "helpful"
     if mode not in SEARCH_MODES:
         raise ValueError(f"SEARCH_MODE must be one of {SEARCH_MODES}, not {mode!r}")
     return mode
+
+
+@contextmanager
+def use_search_mode(mode):
+    """Run a block with `mode` as the search mode, for this request only. SEARCH_MODE is not touched."""
+    if mode not in SEARCH_MODES:
+        raise ValueError(f"search mode must be one of {SEARCH_MODES}, not {mode!r}")
+    token = _request_mode.set(mode)
+    try:
+        yield
+    finally:
+        _request_mode.reset(token)
