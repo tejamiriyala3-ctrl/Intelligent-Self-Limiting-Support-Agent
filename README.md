@@ -34,6 +34,7 @@ table are still to come.
 | `eval_runner.py` | Runs the tasks and scores success, steps, tokens and cost (`--budget` sets a cost budget, `--repeat-limit` turns on repeat detection, `--escalate` opens tickets) |
 | `keypool.py` | Spreads free-tier daily quota over several API keys and stops cleanly when it runs out |
 | `find_loops.py` | Lists the stuck tasks of a run and saves the clearest traces |
+| `compare.py` | Compares a no-controls run with a controls-on run (only if they are a fair pair) and writes `docs/results.md` |
 | `make_baseline.py` | Records the "before" numbers from a finished run, and refuses incomplete or mixed-setup runs |
 | `demo_live.py` | Runs a few tasks and narrates every step, so you can watch how a task is scored |
 | `docs/before/` | A captured trace of the agent repeating a failing call (see below) |
@@ -62,6 +63,7 @@ echo "OPENROUTER_API_KEY=your-key-here" > .env     # .env is git-ignored
 .venv/bin/python test_budget.py
 .venv/bin/python test_repeats.py
 .venv/bin/python test_tickets.py
+.venv/bin/python test_compare.py
 .venv/bin/python check_tasks.py
 ```
 
