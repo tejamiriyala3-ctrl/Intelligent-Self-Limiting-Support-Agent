@@ -106,9 +106,13 @@ class ChatTests(ApiTestCase):
         def boom(**kwargs):
             raise Busy("rate limited")
         self.client_obj.chat.completions.create = boom
-        response = self.chat()
+        with self.assertLogs("support-agent-api", "WARNING") as logs:  # the real reason is logged for the owner
+            response = self.chat()
         self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json()["detail"]["error"], "model_busy")
+        detail = response.json()["detail"]
+        self.assertEqual((detail["error"], detail["upstream_status"], detail["upstream_error"]), ("model_busy", 429, "Busy"))
+        self.assertIn("status 429", logs.output[0])
+        self.assertIn("Busy", logs.output[0])
 
     def test_an_unexpected_failure_hides_its_details(self):
         def boom(**kwargs):

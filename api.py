@@ -215,9 +215,15 @@ def chat(body: ChatRequest, request: Request, client=Depends(get_client)):
                                               escalate=body.controls, **controls)
         except Exception as exc:  # a broken model call must not become a stack trace for the visitor
             if eval_runner.is_temporary(exc):
+                # Say WHY in the server log and in the response (the status code and error type only,
+                # never the key or the request), so "busy or out of quota" can be told apart.
+                status = getattr(exc, "status_code", None)
+                log.warning("the model call failed (temporary): %s, status %s: %s",
+                            type(exc).__name__, status, str(exc)[:300])
                 raise HTTPException(503, {"error": "model_busy",
                                           "message": "The free model is busy or today's free quota is used up. "
-                                                     "Try again later, or replay a recorded run."})
+                                                     "Try again later, or replay a recorded run.",
+                                          "upstream_status": status, "upstream_error": type(exc).__name__})
             log.exception("the agent failed")
             raise HTTPException(500, {"error": "agent_failed", "message": "The agent hit an unexpected error."})
     return present(result, controls_on=body.controls, search=body.search, model=llm.MODEL)

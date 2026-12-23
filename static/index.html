@@ -162,7 +162,9 @@ async function api(path, options = {}) {
   try { body = await response.json(); } catch (e) { /* not JSON */ }
   if (!response.ok) {
     const d = body && body.detail;
-    const error = new Error((d && d.message) || (typeof d === "string" ? d : "Something went wrong (" + response.status + ")."));
+    const hint = d && d.upstream_status ? " [the model service answered " + d.upstream_status + "]"
+               : d && d.upstream_error ? " [" + d.upstream_error + "]" : "";
+    const error = new Error(((d && d.message) || (typeof d === "string" ? d : "Something went wrong (" + response.status + ").")) + hint);
     error.status = response.status; error.code = d && d.error;
     throw error;
   }
