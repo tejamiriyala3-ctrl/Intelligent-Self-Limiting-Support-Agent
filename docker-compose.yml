@@ -1,0 +1,21 @@
+# One command: docker compose up --build   then open http://127.0.0.1:8000
+# Your keys stay in .env on your machine and are passed in when the container starts; they are never
+# baked into the image (see .dockerignore).
+services:
+  support-agent:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false          # without a .env the service still starts; live chat is off, replay works
+    environment:
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-liquid/lfm-3-1.7b:free}   # the model the evaluation used
+      APP_PASSWORD: ${APP_PASSWORD:-}                                  # optional: protects live chat and tickets
+      DAILY_CHAT_LIMIT: ${DAILY_CHAT_LIMIT:-40}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-10}
+    volumes:
+      - tickets:/data            # keeps the tickets between restarts
+
+volumes:
+  tickets:

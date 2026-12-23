@@ -1,0 +1,22 @@
+# Render Blueprint: one free web service (the page and the API together). See DEPLOY.md.
+# Know before you use it: the free service sleeps after 15 idle minutes, and there is no disk, so the
+# tickets are wiped on every restart. Secrets are never written here: `sync: false` makes Render ask
+# for each value when the Blueprint is created.
+services:
+  - type: web
+    name: support-agent
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: OPENROUTER_MODEL           # the model the evaluation used
+        value: liquid/lfm-3-1.7b:free
+      - key: DAILY_CHAT_LIMIT           # live chats for ALL visitors together, per day (the free tier allows ~50 model requests)
+        value: "40"
+      - key: RATE_LIMIT_PER_MINUTE      # per visitor
+        value: "10"
+      - key: OPENROUTER_API_KEY         # your own free key; entered in the Render dashboard, never in this file
+        sync: false
+      - key: APP_PASSWORD               # you choose it: protects live chat and the ticket queue
+        sync: false

@@ -1,0 +1,21 @@
+# An ALLOWLIST: everything is left out of the image except the files listed below.
+# That way .env (your keys), results/, traces/, support.db, the learning and evaluation logs and the
+# project document can never be copied into an image by accident.
+*
+!requirements-api.txt
+!api.py
+!agent_loop.py
+!budget.py
+!config.py
+!database.py
+!eval_runner.py
+!keypool.py
+!llm.py
+!repeats.py
+!tickets.py
+!tool_schemas.py
+!tools.py
+!tracing.py
+!tune.py
+!static
+!demo_data
