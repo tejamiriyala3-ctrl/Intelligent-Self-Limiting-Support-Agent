@@ -21,6 +21,7 @@ Labels used below:
 - [Phase 5, Step 1: Measure Before vs After](#phase-5-step-1-measure-before-vs-after)
 - [Phase 5, Step 2: Tune the Thresholds](#phase-5-step-2-tune-the-thresholds)
 - [Phase 5, Step 3 and Phase 6: API, Front End, Docker, Demo](#phase-5-step-3-and-phase-6-api-front-end-docker-demo)
+- [Related project: how the Hybrid RAG "I don't know" refusal was measured](#related-project-how-the-hybrid-rag-i-dont-know-refusal-was-measured)
 
 ---
 
@@ -441,4 +442,59 @@ Whether the finished system works end to end as a service, whether it is safe to
 
 ### Files produced
 `api.py`, `static/index.html`, `demo_data/` (via `make_demo_data.py`), `test_api.py`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `requirements-api.txt`, `render.yaml`, `DEPLOY.md`, `DEMO.md`, `docs/screenshots/`, `docs/demo/demo.mp4`, `docs/demo/demo.gif`, and the rewritten `README.md` (with a summary of this evaluation, not the full log).
+
+---
+
+## Related project: how the Hybrid RAG "I don't know" refusal was measured
+
+**This section is about a different project** (Hybrid RAG, https://github.com/tejamiriyala3-ctrl/hybrid-rag), not the support agent. It is here because it is the same kind of evaluation question ("how did you pick a cutoff, and how did you check it?"), and it is the answer to an AI engineer's question on the LinkedIn post. Everything below is taken from that project's code (`src/hybrid_rag/answer/refusal.py`, `src/hybrid_rag/metrics/suite.py`) and its learning log (Step 12 "The threshold, from the data", Steps 13 and 14), not re-run. The sources are marked "recorded".
+
+### What counts as a mistake
+- **A false refusal (a cost):** the question had an answer in the documents, but the system said it did not know.
+- **A wrong answer (a risk):** the question had no answer in the documents, but the system wrote one.
+- The system can refuse in three ways: before the model (the score gate, reason `low_retrieval`), because the model itself declines (`model_declined`), or because the answer service was unavailable (`unavailable`).
+
+### The gate
+After reranking, the best chunk's relevance score (0 to 1) is compared with a cutoff. Below it, no answer is written and the reader gets the closest three passages, the question words that none of them contain, and up to three documents to check by hand. It is plain code with no model, so it still works when the free models are rate limited. The cutoff is `DEFAULT_MIN_CONFIDENCE = 0.38`, and `MIN_RETRIEVAL_CONFIDENCE` in `.env` overrides it.
+
+### The process, in order
+1. **Measure the best score of every question (Step 12, recorded).** At first there were 10 answerable starter questions and one unanswerable one, which the log says cannot place a cutoff. Six more unanswerable questions were added (reviewed by the user), giving 17. Best reranker scores:
+
+   | Group | Best scores |
+   |---|---|
+   | 6 clearly unanswerable | 0.001 up to 0.276 (0.283 with a different hybrid weight) |
+   | 1 near-miss unanswerable (q14, the rate limit) | 0.471 |
+   | 10 answerable | 0.485 to 0.842 |
+
+2. **Choose the cutoff.** The plan was to put it in the gap between the highest unanswerable and the lowest answerable score, here 0.471 to 0.485 (0.014 wide). It moved through three values:
+   - 0.35, a midpoint chosen when only one unanswerable question had been measured.
+   - 0.48, which separated all 17 questions but left only 0.005 of margin, so a slightly weaker real question would be refused.
+   - **0.38**, in the wide gap between the six clearly unrelated questions (0.283 at most) and everything else.
+
+3. **Leave the near-miss to a second layer.** At 0.38 the near-miss (q14) passes the gate, the answer model reads the closest passages and declines, and the reader gets the same structured reply with the reason "the model said the documents do not hold the answer". This costs one free-model request. It was checked live at 0.35 and at 0.38 (on q11, q14 and q16 together).
+
+4. **Count the outcomes (starter-question check, recorded 3 December 2026).** The check counts refusals before the model, refusals by the model, an unavailable service, answerable questions refused (a cost) and unanswerable questions answered (a risk). At the then-cutoff of 0.48: all 10 answerable questions were answered, and all 7 unanswerable questions were refused before the model was asked. The full 17-question check was **not** repeated after the cutoff moved to 0.38, to save free requests.
+
+5. **Build a larger test (Step 13, recorded).** A 60-question golden set: 32 lookup, 10 multi-hop, 9 no-answer and 9 ambiguous. A fixed-seed shuffle inside each category held 20 questions back as a test split (3 of them no-answer); the other 40 are dev. On the dev set the six no-answer questions scored 0.078 or less and the answerable ones 0.577 or more.
+
+6. **Score refusals automatically (Step 14, `metrics/suite.py`, recorded).**
+   - A no-answer question needs **no judge**: the only test is whether the system refused.
+   - An answerable question that was refused scores **0 for correctness** (a false refusal is a wrong answer, not an unknown one).
+   - **Separate denominators:** correctness is averaged over answerable questions only. No-answer questions are reported as refused or answered, so correct refusals cannot inflate the headline number.
+   - A **retrieval-only mode** (no model) asks only whether the best score is below the cutoff ("the gate would refuse"), which makes repeat runs free.
+   - The summary reports, for no-answer questions, how many were refused and answered, plus the **highest score among them** (`best_score_max`), which shows how close the closest unanswerable question comes to the cutoff.
+
+7. **Results (recorded, 4 December 2026).** All six dev no-answer questions would be refused under every chunking strategy. A live run on four dev questions refused the no-answer one (n02) and answered the other three.
+
+8. **Check on the public demo (recorded).** On the sample documents the answerable examples scored 0.80 to 0.89 and the transformer question scored 0.01. The first deployed question, "explain intersection and union with examples", was refused with a best score of 0.02, which was correct because the six-document sample had nothing on sets.
+
+### What this process did not measure
+- **The near-miss rate.** Only one near-miss (q14) was tested, and the dev no-answer questions were all clearly unrelated.
+- **The held-out test split.** As of 4 December the log says it had not been run. I did not find a later threshold check on it in the passages I read.
+- **A re-run at the final cutoff.** The full 17-question check was not repeated at 0.38.
+- **The cutoff is tied to this reranker's score scale and this document set.** A different reranker or corpus needs a new cutoff.
+- The 60-question golden set was written from private notes, so it is not in the public repository.
+
+### How this was used
+It was the basis for the reply to an AI engineer's LinkedIn comment asking how the cutoff for "I do not know" was decided. The reply pointed to `refusal.py` and the learning-log section "The threshold, from the data" on the repository's `main` branch (both checked to be present on GitHub).
 
