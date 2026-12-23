@@ -1,88 +1,157 @@
-# Support Agent with Loop Detection, Token Budgets and Human Escalation
+# Support Agent with Runtime Controls: Loop Detection, Step Limits, Cost Budgets and Human Escalation
 
-A tool-using customer support agent that looks up and changes orders in a mock database,
-being built together with the runtime controls production agents need: a step limit,
-a per-task cost budget, repeated-call detection and hand-off to a human. Every control is
-measured before and after on a fixed 50-task evaluation set.
+A customer-support agent that looks up and changes orders in a mock shop, wrapped in the controls a
+production agent needs when a tool fails: a **step limit**, a **per-task cost budget**, **repeated-call
+detection** and **hand-off to a human** (a "needs human" ticket). Every control was measured before and
+after on a fixed 50-task test set, with a failure injected on purpose.
 
-**Status: work in progress.** Phases 1 to 3 are done: backend, agents, tracing, test set, eval
-runner, a way to make the agent fail on purpose, and a recorded baseline (see
-[`docs/baseline.md`](docs/baseline.md)). Phase 4 (the runtime controls) has started: the step
-limit, the per-task cost budget, repeat detection and hand-off to a human are in. Each control
-stops a task and sends the customer a polite message; the budget and repeat detection stop before
-running the model's next tool calls, so no further action is taken (a refund is never repeated).
-With escalation switched on, a stop also opens a "needs human" ticket (the customer's request, the
-stop reason and the full trace) and the customer is told a person will follow up. It is off by
-default, so the recorded baseline stays reproducible. The API and the final before/after results
-table are still to come.
+![The demo: a loop is caught and a ticket is opened](docs/demo/demo.gif)
+
+*A real recording of the page running in Docker on a Mac ([mp4](docs/demo/demo.mp4), [script](DEMO.md)).
+Live deployment: **not set up yet**, see [DEPLOY.md](DEPLOY.md).*
+
+## The result, in one paragraph
+
+With the order-search tool down, a weak 1.7B model repeated the same failing search in **26% of tasks (13 of 50)**
+and nothing stopped it. With the tuned controls, **stuck tasks left with no ticket fell from 26% to 12%**,
+**cost per task fell 16%**, and the longest run fell from 8 steps to 4. The price: **success fell from 80% to
+74%**, because a task a control stops counts as a failure even when the agent would have recovered by itself.
+A stricter setting caught every loop (0% left unhandled, 25% cheaper) but cost 22 points of success (58%).
+There is no free setting, and the table below shows the trade.
+
+> **A note on the "stuck rate."** The stuck rate itself stays at 26%, because a loop the controls catch is
+> still a loop. What the controls change is how many stuck tasks end with nothing for the customer, and how
+> much is spent on them. This README reports that, not a stuck rate that "fell".
+
+| Measured on the same 50 tasks | No controls | Tuned (step limit 5, repeat 4) | First guess (step limit 10, repeat 3, budget 3x) |
+|---|---|---|---|
+| Stuck tasks (the agent looped) | 13 (26%) | 13 (26%) | 16 (32%) |
+| **Stuck and left unhandled (no ticket)** | **13 (26%)** | **6 (12%)** | **0 (0%)** |
+| Tickets opened for a human | 0 | 7 | 16 |
+| Average steps per task | 3.18 | 2.84 | 2.60 |
+| **Average cost per task** | $0.000451 | $0.000377 (-16%) | $0.000338 (-25%) |
+| Longest run (steps) | 8 | 4 | 4 |
+| **Success rate** | 80% | 74% | 58% |
+
+Full tables: [`docs/results_tuned.md`](docs/results_tuned.md), [`docs/results.md`](docs/results.md),
+[`docs/baseline.md`](docs/baseline.md), [`docs/tuning.md`](docs/tuning.md).
+
+## How I evaluated it
+
+*(A summary. The method, in the order it happened.)*
+
+1. **A fixed test.** 50 tasks across six categories (easy, multi-step, wrong order id, ambiguous name,
+   misspelled name, refuse), a mock shop of 20 fixed orders reset before every task, and a judge that checks
+   the right tools were called in order and the right changes (refunds, address updates) were made.
+2. **A failure that really loops.** Empty search results did not make any model loop: the strong model coped
+   by trying a shorter name or asking the customer. So I added an `outage` mode (every search fails with
+   "temporarily unavailable, please retry"). The strong model retried once and told the customer. A weak 1.7B
+   model (`liquid/lfm-3-1.7b:free`) repeated the identical search 3 to 7 times. I chose it because it fails
+   realistically, and say so. Loops were not faked.
+3. **A baseline before any control.** All 50 tasks, no controls: 26% stuck (hit the step cap, or made the same
+   call 3 or more times), 3.18 steps, $0.000451 per task (tokens at a fixed reference price, since the model
+   is free), 80% success. A recorder refuses to save a baseline from an incomplete, errored or mixed-setup run.
+4. **Four controls, each tested offline.** A scripted fake model checks every stop path in both agent
+   versions (a plain loop and a LangGraph graph): the control stops before running the model's next tool
+   calls, so a refund is never repeated, and a final reply is never cut off.
+5. **A first guess, measured.** Step limit 10, repeat limit 3, budget 3x the average, escalation on: 0%
+   unhandled but only 58% success. So the first guess was too tight.
+6. **Tuning with data, not by hand.** Re-running every setting live would take about 450 tasks against a
+   free quota of about 200 requests a day. Instead the recorded baseline was **replayed through the real agent
+   code** under each setting (free, and a no-controls replay reproduced all 50 recorded runs exactly). The rule
+   for choosing was written down before looking at any numbers, and applied to the odd-numbered tasks only.
+   The result was then checked on the even-numbered tasks. It chose step limit 5, repeat limit 4, budget off.
+7. **A live confirmation.** One real run of the chosen setting on all 50 tasks gave the "tuned" column above.
+   The replay predicted about 15% saved; the live run saved 16%.
+
+**What I learned from it**
+- The cost budget never helped at the project's suggested 3x or 5x, because the loops are short (the longest
+  baseline run was 8 steps). Only repeat detection did the work.
+- The held-out check was less flattering than the selection: the chosen setting lost 0 of 20 passing tasks on the
+  odd tasks but 3 of 20 on the even ones. That is the overfitting the split was meant to show.
+- Every setting that saves real money also cuts off some tasks that would have recovered on their own.
+
+**Limits**
+- One weak model and one failure type. The model is not fully repeatable: a few tasks changed between runs with
+  no control involved.
+- The settings were tuned on the same 50 tasks they are reported on, so they may look better here than on new ones.
+- The success rate mostly measures "did the agent finish without being stopped". It cannot see that a ticket may
+  be a better outcome for the customer than the agent's own reply.
+
+## The four controls
+
+| Control | What it does | Tuned setting |
+|---|---|---|
+| Step limit | Stops after N model calls with a polite fallback message, never a crash | 5 |
+| Cost budget | Counts tokens on every call, converts to cost, stops before running more tools once the task crosses its budget | off (no setting paid for itself) |
+| Repeat detection | Stops when the same tool call (same arguments) is asked for N times, **before** that call runs | 4 |
+| Escalation | Opens a "needs human" ticket (customer's message, stop reason, full trace) and tells the customer a person will follow up, but only if the ticket was actually saved | on |
+
+## The web service and API
+
+One FastAPI app serves the page and the API (plain-loop agent, tuned controls, escalation on).
+
+| Endpoint | What it does |
+|---|---|
+| `POST /v1/chat` | `{"message": "...", "search": "helpful" or "outage", "controls": true}` returns the reply, `stop_reason`, steps, cost, `ticket_id` and the full trace. Uses model quota. |
+| `GET /v1/tickets` | The human queue. `GET /v1/tickets/{id}` adds the full trace. |
+| `POST /v1/replay` | Replays a recorded run through the real agent, controls on or off. Uses **no model**, so it is open to everyone. |
+| `GET /v1/replay/tasks`, `GET /v1/results`, `GET /health` | The recorded runs, the evaluation numbers, and the service status |
+
+```bash
+curl -s -X POST localhost:8000/v1/chat -H 'content-type: application/json' \
+     -H 'X-App-Password: <your password>' \
+     -d '{"message":"Find the orders for Lucas Martin.","search":"outage","controls":true}'
+```
+
+`APP_PASSWORD` (optional) protects chat and tickets. Chat is rate limited per visitor and capped per day for
+everyone together, so a public page cannot use up a free key in a minute. The ticket queue is a demo:
+**nobody staffs it**.
+
+## Run it
+
+```bash
+# Docker (one command), then open http://127.0.0.1:8000
+docker compose up --build
+
+# or locally
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+echo "OPENROUTER_API_KEY=your-key-here" > .env        # .env is git-ignored
+.venv/bin/uvicorn api:app --port 8000
+```
+
+Without a key the page still starts: live chat is off, the recorded replay works. Deploying to Render
+(free plan) is described, with its limits, in [DEPLOY.md](DEPLOY.md).
+
+## Run the tests (no API key needed, nothing is billed)
+
+```bash
+for t in test_tools test_agent test_eval_runner test_keypool test_find_loops test_demo_live \
+         test_make_baseline test_budget test_repeats test_tickets test_compare test_tune test_api; do
+  .venv/bin/python $t.py
+done
+.venv/bin/python check_tasks.py
+```
 
 ## What is here
 
 | File | What it does |
 |---|---|
-| `database.py` | Creates the mock shop: 20 fixed orders, including near-identical customer names |
-| `tools.py`, `tool_schemas.py` | The four tools (`get_order`, `search_orders`, `refund`, `update_address`) and the descriptions the model reads |
-| `config.py` | The `SEARCH_MODE` switch (see below) |
-| `llm.py` | Model settings. Uses OpenRouter through the OpenAI-compatible API |
-| `agent_loop.py` | The agent as a plain Python loop |
-| `agent_graph.py` | The same agent built with LangGraph |
-| `tracing.py` | Records every model call and tool call of a run and prints it as readable text |
-| `tasks.jsonl`, `check_tasks.py` | The 50-task evaluation set and a script that validates it |
-| `budget.py` | The reference price, and a per-task cost tracker with a budget |
-| `repeats.py` | Counts identical (tool, arguments) calls in a task and flags a loop at a chosen limit |
-| `tickets.py` | The "needs human" tickets table, saved when a control stops a task (`escalate=True`) |
-| `eval_runner.py` | Runs the tasks and scores success, steps, tokens and cost (`--budget` sets a cost budget, `--repeat-limit` turns on repeat detection, `--escalate` opens tickets) |
-| `keypool.py` | Spreads free-tier daily quota over several API keys and stops cleanly when it runs out |
-| `find_loops.py` | Lists the stuck tasks of a run and saves the clearest traces |
-| `compare.py` | Compares a no-controls run with a controls-on run (only if they are a fair pair) and writes `docs/results.md` |
-| `docs/results.md`, `docs/results_tuned.md` | Before-vs-after results: a first guess (step limit 10, repeat 3, budget 3x), then the tuned setting (step limit 5, repeat 4, budget off) |
-| `tune.py` | Tries many control settings by replaying the recorded baseline (free), and picks one with a rule fixed in advance |
-| `make_baseline.py` | Records the "before" numbers from a finished run, and refuses incomplete or mixed-setup runs |
-| `demo_live.py` | Runs a few tasks and narrates every step, so you can watch how a task is scored |
-| `docs/before/` | A captured trace of the agent repeating a failing call (see below) |
-| `docs/baseline.md`, `docs/baseline.json` | The recorded baseline: the agent before any controls |
-| `test_*.py` | Tests. They use a fake model, so they cost nothing |
-
-## Setup
-
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-echo "OPENROUTER_API_KEY=your-key-here" > .env     # .env is git-ignored
-.venv/bin/python database.py                         # create or reset the mock database
-```
-
-## Run the tests (no API key needed)
-
-```bash
-.venv/bin/python test_tools.py
-.venv/bin/python test_agent.py
-.venv/bin/python test_eval_runner.py
-.venv/bin/python test_keypool.py
-.venv/bin/python test_find_loops.py
-.venv/bin/python test_demo_live.py
-.venv/bin/python test_make_baseline.py
-.venv/bin/python test_budget.py
-.venv/bin/python test_repeats.py
-.venv/bin/python test_tickets.py
-.venv/bin/python test_compare.py
-.venv/bin/python test_tune.py
-.venv/bin/python check_tasks.py
-```
-
-## Watch it work
-
-```bash
-.venv/bin/python demo_live.py --fake        # no API: a scripted model, including a SIMULATED loop
-.venv/bin/python demo_live.py               # real model, two tasks, every step printed live
-.venv/bin/python eval_runner.py --agent loop --ids t01,t13 --search unhelpful
-.venv/bin/python find_loops.py <run name> --save 1
-```
-
-Model calls go to OpenRouter and use your key. Free models there are rate-limited (a daily
-request cap per key, and busy providers), so the runner waits and retries, `--resume` finishes
-an interrupted run, and it can move through several keys named `OPENROUTER_API_KEY_<anything>`
-in `.env`. Check your provider's terms before pooling keys.
+| `database.py`, `tools.py`, `tool_schemas.py` | The mock shop (20 fixed orders, look-alike names) and the four tools: `get_order`, `search_orders`, `refund`, `update_address` |
+| `config.py` | The `SEARCH_MODE` switch, and a per-request override for the web service |
+| `llm.py` | Model settings (OpenRouter, OpenAI-compatible API) and the fallback and escalation messages |
+| `agent_loop.py`, `agent_graph.py` | The agent as a plain loop, and the same agent as a LangGraph graph |
+| `budget.py`, `repeats.py`, `tickets.py` | The cost tracker, the repeat tracker and the tickets table |
+| `tracing.py` | Records every model and tool call and prints it as readable text |
+| `tasks.jsonl`, `check_tasks.py` | The 50-task evaluation set and its validator |
+| `eval_runner.py`, `keypool.py` | Runs and scores the tasks (retries, resume, several free keys) |
+| `find_loops.py`, `make_baseline.py`, `compare.py`, `tune.py` | Find loops, record the baseline, compare before and after, tune the settings by replay |
+| `api.py`, `static/index.html`, `demo_data/` | The web service, its page, and the recorded runs it replays |
+| `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `render.yaml` | The image (built from an allowlist, so no secrets), Compose, and the Render Blueprint |
+| `demo_live.py` | Narrates a few tasks step by step in the terminal (`--fake` needs no API) |
+| `docs/` | Baseline, results, tuning tables, a captured loop trace, screenshots and the demo recording |
+| `DEPLOY.md`, `DEMO.md` | Deploying to Render, and the demo script |
 
 ## The search switch
 
@@ -91,31 +160,15 @@ in `.env`. Check your provider's terms before pooling keys.
 | Mode | What `search_orders` does |
 |---|---|
 | `helpful` (default) | Explains empty or mixed results and advises the agent |
-| `unhelpful` | Returns only the bare result (a misspelled name gives `count: 0`), with no advice in its description either |
-| `outage` | Every search fails with "temporarily unavailable, please retry", like a real service outage. The other tools keep working |
+| `unhelpful` | Returns only the bare result (a misspelled name gives `count: 0`) |
+| `outage` | Every search fails with "temporarily unavailable, please retry". The other tools keep working |
 
-## Early findings (work in progress, small samples, no controls yet)
+A captured trace of the weak model repeating a failing search six times is in
+[`docs/before/t27.txt`](docs/before/t27.txt).
 
-- **Strong model, empty searches.** On all 50 tasks with the `unhelpful` search and no
-  guards, the agent (Nemotron 550B, free tier) scored 90% (45/50), averaged 2.5 steps, and
-  never got stuck: the most any call was repeated was twice. When a search found nothing it
-  tried a shorter name or asked the customer. Four of the five misses come from the scoring
-  rule being strict about the order of look-ups; one is the agent asking for confirmation
-  before refunding.
-- **Empty results did not make any model loop.** A 1.7B model on the misspelled-name tasks
-  also coped, so an empty search alone is not a good way to create loops with current models.
-- **A search outage does.** The strong model retried once and then told the customer
-  (0 of 3 stuck). A 1.7B model (`liquid/lfm-3-1.7b:free`) repeated the identical search three
-  to seven times before giving up. One captured trace is in `docs/before/t27.txt`.
-- **The baseline.** On all 50 tasks with that 1.7B model, the `outage` search and no controls,
-  **13 of 50 tasks (26%) got stuck**, averaging **3.18 steps** and **$0.000451 per task**
-  (tokens at a fixed reference price, since the model is free). All 13 stuck tasks are among
-  the 17 that need a name search. None reached the 25-step safety cap, and no task used more
-  than 8 steps, so a step limit of 10 or 15 would not have changed anything here. Details,
-  by-category numbers and how to reproduce it are in [`docs/baseline.md`](docs/baseline.md).
-- **Caveat.** These "before" numbers come from a deliberately weak model under a simulated
-  outage, chosen because it repeats calls. They show the failure the controls are meant to
-  catch. They are not a claim about the stronger model.
+Model calls go to OpenRouter and use your key. Free models there are rate-limited, so the eval runner waits
+and retries, `--resume` finishes an interrupted run, and it can move through several keys named
+`OPENROUTER_API_KEY_<anything>` in `.env`. Check your provider's terms before pooling keys.
 
 ## License
 
