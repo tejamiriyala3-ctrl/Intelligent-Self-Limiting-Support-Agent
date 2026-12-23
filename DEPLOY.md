@@ -3,9 +3,14 @@
 One free web service that serves the page and the API together, described in [render.yaml](render.yaml).
 
 **What has and has not been tested.** The Docker image was built and run on a Mac with Docker Compose, and
-every endpoint, the password and a real live chat were checked against that container. **This file has not
-been followed on Render itself**, so treat the steps below as the plan, and the "Check it worked" list as
-the way to confirm it.
+every endpoint, the password and a real live chat were checked against that container.
+
+The steps below were then followed on Render on **23 December 2026** (service `support-agent`, Docker, Free
+plan; Render's deploy took 36.6 seconds). Checked from outside, with no password: `/health` is ok, the page,
+`/docs`, `/redoc`, `/v1/results` and `/v1/replay/tasks` answer 200, `/v1/tickets` answers 401, and replaying
+`t44` with the controls on stops at step 4. **Not tested on Render:** live chat and the ticket queue (they need
+the password and free model quota), several visitors at once, and how long it takes to wake from sleep
+(Render's own banner says "50 seconds or more"). Render redeploys when you push to `main`.
 
 ## Read this first
 

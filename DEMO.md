@@ -13,8 +13,11 @@ They were recorded on **23 December 2026** from a real Chrome window driven by a
 is a **live call to the real model** (`liquid/lfm-3-1.7b:free`), not a replay. Scenes 1 and 2 are replays of a
 real recorded run, labelled as such on the page. The password was entered by the script and is never shown.
 
-Because the page is not deployed yet, the recordings say "local". Once it is deployed, record scenes 1 to 4
-again on the live address and say so.
+A second, shorter recording was made on the **live Render page** on the same day:
+[`docs/demo/demo-render-replay.mp4`](docs/demo/demo-render-replay.mp4) (27 seconds, replay scenes and the
+Swagger page, no password needed), with screenshots `06` and `07`. It has **no live-chat scene**, because live
+chat on the deployed page needs the password. To record scenes 3 and 4 there, enter the password in a browser
+yourself (never on screen) and record again.
 
 ## Scenes
 
