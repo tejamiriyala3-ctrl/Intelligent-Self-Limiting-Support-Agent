@@ -8,9 +8,12 @@ every endpoint, the password and a real live chat were checked against that cont
 The steps below were then followed on Render on **23 December 2026** (service `support-agent`, Docker, Free
 plan; Render's deploy took 36.6 seconds). Checked from outside, with no password: `/health` is ok, the page,
 `/docs`, `/redoc`, `/v1/results` and `/v1/replay/tasks` answer 200, `/v1/tickets` answers 401, and replaying
-`t44` with the controls on stops at step 4. **Not tested on Render:** live chat and the ticket queue (they need
-the password and free model quota), several visitors at once, and how long it takes to wake from sleep
-(Render's own banner says "50 seconds or more"). Render redeploys when you push to `main`.
+`t44` with the controls on stops at step 4. Later the same day, **live chat was tested on Render** with the
+password: with the search tool set to Down and the controls on, the 1.7B model repeated
+`search_orders("Lucas Martin")`, repeat detection refused the 4th call at step 4, ticket #1 was opened, the
+customer was told a person would follow up, and the ticket appeared in the queue. **Not tested on Render:**
+several visitors at once, and how long it takes to wake from sleep (Render's own banner says "50 seconds or
+more"). Render redeploys when you push to `main`, and also when you change an environment variable.
 
 ## Read this first
 
@@ -52,7 +55,7 @@ enough for a demo, not for protection against someone determined.
 | Symptom | Meaning |
 |---|---|
 | Live chat says `model_not_configured` | `OPENROUTER_API_KEY` is missing or empty in the dashboard. |
-| Live chat says `model_busy` | The free model is busy, or today's free quota is used up. Try later, or use the replay. |
+| Live chat says `model_busy`, with "[the model service answered 429]" | OpenRouter refused the call. The server log (Render > Logs, search "model call failed") holds its exact words. `Rate limit exceeded: free-models-per-day` means the key stored in Render has used its 50 free requests today (this happened here when the wrong key was pasted). Put a key with quota in `OPENROUTER_API_KEY`, or wait for the daily reset. |
 | Live chat says `daily_limit` | The demo's own cap (`DAILY_CHAT_LIMIT`) is used up for today. It resets at midnight UTC. |
 | Everything answers `401` | The password header is missing. The page asks for it once; reload and enter it. |
 | The page is slow to appear | The service was asleep. Wait a minute. |
